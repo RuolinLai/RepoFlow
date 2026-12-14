@@ -1,6 +1,6 @@
 // A feed card: cover, name, a row of tags (how hard to start, language,
 // channels), summary, owner and stars.
-import { templateCover } from './template-cover.js';
+import { templateCover, coverSentence } from './template-cover.js';
 import { t, contentLang } from './i18n.js';
 import { repoHref } from './router.js';
 import { coverSizeOk } from '../extract/cover.js';
@@ -32,8 +32,8 @@ export function ownerAvatar(owner, size = 40) {
 }
 
 /**
- * Cover on top; under it the name, a row of tags, two lines of summary, and a
- * row with the owner and the stars.
+ * Cover on top; under it the name, a row of tags, two lines of summary (left out
+ * when a template cover already shows it), and a row with the owner and the stars.
  * @param {object} repo a repos/{id} document
  * @param {() => void} onResize called when the card's height changes (image failed)
  */
@@ -44,6 +44,7 @@ export function createCard(repo, onResize) {
 
   const coverBox = document.createElement('div');
   coverBox.className = 'cover';
+  let sentence = null;
   if (repo.cover?.url) {
     const img = document.createElement('img');
     img.src = repo.cover.url;
@@ -74,7 +75,9 @@ export function createCard(repo, onResize) {
     }
     coverBox.append(img);
   } else {
-    coverBox.append(templateCover(repo));
+    // A clean first sentence goes on the cover, and then not again below it.
+    sentence = coverSentence(summaryText(repo));
+    coverBox.append(templateCover(repo, sentence));
   }
 
   const body = document.createElement('div');
@@ -85,7 +88,7 @@ export function createCard(repo, onResize) {
   const tags = cardTags(repo);
   if (tags.childElementCount) body.append(tags);
   const text = summaryText(repo);
-  if (text) {
+  if (text && !sentence) {
     const summary = document.createElement('p');
     summary.textContent = text;
     body.append(summary);

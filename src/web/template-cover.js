@@ -1,21 +1,16 @@
-// Template cover: for repos without a good image, a cover
-// made from the project name and its language's color. Most ordinary repos
-// end up here, so it has to look intentional, not like a placeholder.
+// Template cover: for repos without a good image. Most ordinary repos end up
+// here, so it has to look intentional, not like a placeholder.
+//
+// Two kinds, both in the colours of the repo's first channel (the same pairs as
+// the channel tags, style.css), so a page of them reads as one system and real
+// screenshots still stand out:
+//   sentence  the summary's first sentence in large type, like a text-only note,
+//             when that sentence is a clean one (coverSentence); the card then
+//             leaves the summary out instead of saying it twice
+//   name      the channel's icon and the project name, for everything else
 
-// GitHub's colors for common languages (from github-linguist).
-export const LANGUAGE_COLORS = {
-  JavaScript: '#f1e05a', TypeScript: '#3178c6', Python: '#3572A5', Java: '#b07219', Go: '#00ADD8',
-  Rust: '#dea584', 'C++': '#f34b7d', C: '#555555', 'C#': '#178600', Kotlin: '#A97BFF', Swift: '#F05138',
-  Dart: '#00B4AB', Shell: '#89e051', HTML: '#e34c26', CSS: '#663399', Vue: '#41b883', Svelte: '#ff3e00',
-  Ruby: '#701516', PHP: '#4F5D95', Lua: '#000080', Zig: '#ec915c', Scala: '#c22d40', Elixir: '#6e4a7e',
-  Haskell: '#5e5086', R: '#198CE7', Julia: '#a270ba', 'Jupyter Notebook': '#DA5B0B', 'Objective-C': '#438eff',
-  PowerShell: '#012456', Nix: '#7e7eff', OCaml: '#ef7a08', Clojure: '#db5855', Perl: '#0298c3',
-  GDScript: '#355570', MDX: '#fcb32c', Astro: '#ff5a03', Solidity: '#AA6746', 'Vim Script': '#199f4b',
-};
-const NO_LANGUAGE = '#6b7280';
-
-// Three shapes so a column of template covers does not look like a grid.
-const SHAPES = [4 / 3, 1, 3 / 4];
+import { CATEGORIES, categoriesOf } from './categories.js';
+import { contentLang } from './i18n.js';
 
 /** Small stable hash, so the same repo always gets the same cover. */
 export function hash(s) {
@@ -24,52 +19,107 @@ export function hash(s) {
   return h >>> 0;
 }
 
-/** Relative luminance (WCAG) of a #rrggbb color. */
-export function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map(i => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const CJK = /[　-〿぀-ヿ㐀-鿿가-힯＀-￯]/u;
+
+/** Width of a text in Latin letters: a Chinese character is about two. */
+export function textWeight(s) {
+  let w = 0;
+  for (const ch of s) w += CJK.test(ch) ? 2 : 1;
+  return w;
+}
+
+// Sentences that point somewhere else instead of saying what the project is.
+const NOT_A_PITCH = /^(?:read|see|this page|struggling|click|check|visit|please|note|warning|welcome|for (?:more|usage|docs)|documentation|install|download|available)\b|^(?:请|详见|查看|点击|注意|文档|安装|下载|欢迎|此页面|本页面)|\b(?:please|refer to)\b|请参阅|请访问|请阅读/i;
+// Links, domains and code.
+const NOT_PROSE = /https?:|www\.|\b[\w-]+\.(?:com|net|org|io|dev|app|ai|fun|me|cn|so|sh|xyz)\b|`|[{}<>|@]/i;
+
+/**
+ * The summary's first sentence, if it is clean enough to be the cover: a whole
+ * sentence that says what the project is, 24 to 110 letters wide, with no links
+ * or code. Otherwise null, and the cover shows the name instead.
+ * @param {string} text the summary, in the language it is shown in
+ */
+export function coverSentence(text) {
+  const first = (text || '').trim().split(/(?<=[.!?])\s+|(?<=[。！？])/u)[0].trim();
+  const s = first.replace(/[.。]$/u, '');
+  const w = textWeight(s);
+  if (w < 24 || w > 110) return null;
+  if (NOT_A_PITCH.test(s) || NOT_PROSE.test(s) || /[:：]$/u.test(s)) return null;
+  return s;
 }
 
 /** Everything the template needs, decided from the repo alone. */
-export function templateFor(repo) {
-  const color = LANGUAGE_COLORS[repo.language] || NO_LANGUAGE;
-  const h = hash(repo.fullName || repo.name);
+export function templateFor(repo, sentence = null) {
+  const channel = categoriesOf(repo)[0] || null;
+  if (sentence) {
+    const w = textWeight(sentence);
+    // Just tall enough for the text, so short sentences do not float in empty space.
+    const aspectRatio = w > 95 ? 4 / 5 : w > 70 ? 1 : w > 40 ? 5 / 4 : 3 / 2;
+    return { kind: 'sentence', channel, sentence, aspectRatio };
+  }
+  const name = repo.name || '';
   return {
-    color,
-    aspectRatio: SHAPES[h % SHAPES.length],
-    angle: 120 + (h % 5) * 15,                      // gradient direction
-    // Many repos share a language, so each one shifts the hue a little and gets
-    // one of three textures: a page of Python repos is not one shade of blue.
-    hueShift: ((h >>> 4) % 41) - 20,                // -20..20 degrees
-    pattern: ['dots', 'lines', 'plain'][(h >>> 10) % 3],
-    darkText: luminance(color) > 0.4,               // yellow JavaScript needs dark text
-    monogram: [...(repo.name.replace(/[^\p{L}\p{N}]/gu, '') || '?')][0].toUpperCase(),
+    kind: 'name',
+    channel,
+    aspectRatio: name.length > 18 ? 1 : 4 / 3,
+    monogram: [...(name.replace(/[^\p{L}\p{N}]/gu, '') || '?')][0].toUpperCase(),
   };
 }
 
-/** Build the cover element. Text goes in with textContent, never as HTML. */
-export function templateCover(repo) {
-  const t = templateFor(repo);
+// Line icons on a 24 x 24 grid, one per channel, and one for repos in none.
+const ICONS = {
+  ai: ['M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z', 'M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z'],
+  tools: ['M13 3L5 13.5h6l-1 7.5 8-10.5h-6z'],
+  cli: ['M5.5 4.5h13A2.5 2.5 0 0121 7v10a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17V7a2.5 2.5 0 012.5-2.5z', 'M7 10l3 2.5L7 15M12.5 15.5H17'],
+  mobile: ['M9 2.5h6A2.5 2.5 0 0117.5 5v14a2.5 2.5 0 01-2.5 2.5H9A2.5 2.5 0 016.5 19V5A2.5 2.5 0 019 2.5z', 'M10.5 18.5h3'],
+  desktop: ['M4.5 4h15a2 2 0 012 2v8.5a2 2 0 01-2 2h-15a2 2 0 01-2-2V6a2 2 0 012-2z', 'M8.5 20.5h7M12 16.5v4'],
+  security: ['M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z', 'M9 12l2.2 2.2L15.5 10'],
+  games: ['M7.5 7.5h9a4.5 4.5 0 014.3 5.8l-1 3.4a2.4 2.4 0 01-4 .9L14 15.8h-4l-1.8 1.8a2.4 2.4 0 01-4-.9l-1-3.4A4.5 4.5 0 017.5 7.5z', 'M8 10.5v3M6.5 12h3M15.5 11h.01M17.5 13h.01'],
+  learn: ['M3.5 5.5c2.8-1 5.6-.8 8.5 1 2.9-1.8 5.7-2 8.5-1v13c-2.8-1-5.6-.8-8.5 1-2.9-1.8-5.7-2-8.5-1z', 'M12 6.5v13'],
+  none: ['M12 2.8l8 4.5v9.4l-8 4.5-8-4.5V7.3z', 'M4 7.3l8 4.5 8-4.5M12 11.8v9.4'],
+};
+
+function icon(channel) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('tc-icon');
+  for (const d of ICONS[channel || 'none']) {
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    svg.append(p);
+  }
+  return svg;
+}
+
+function span(className, text) {
+  const s = document.createElement('span');
+  s.className = className;
+  s.textContent = text;
+  return s;
+}
+
+/**
+ * Build the cover element. Text goes in with textContent, never as HTML.
+ * @param {object} repo
+ * @param {string|null} [sentence] from coverSentence: show it instead of the name
+ */
+export function templateCover(repo, sentence = null) {
+  const t = templateFor(repo, sentence);
   const el = document.createElement('div');
-  el.className = `template-cover pattern-${t.pattern}${t.darkText ? ' dark-text' : ''}`;
-  el.style.setProperty('--c', t.color);
-  el.style.setProperty('--angle', `${t.angle}deg`);
-  el.style.setProperty('--hue', `${t.hueShift}deg`);
+  el.className = `template-cover tc-${t.kind} ch-${t.channel || 'none'}`;
   el.style.aspectRatio = String(t.aspectRatio);
 
-  const mono = document.createElement('span');
-  mono.className = 'monogram';
-  mono.textContent = t.monogram;
-  const name = document.createElement('span');
-  name.className = 'name';
-  name.textContent = repo.name;
-  const meta = document.createElement('span');
-  meta.className = 'meta';
-  meta.textContent = [repo.owner, repo.language].filter(Boolean).join(' · ');
-
-  el.append(mono, name, meta);
+  if (t.kind === 'sentence') {
+    const foot = span('tc-foot', '');
+    const c = CATEGORIES.find(x => x.id === t.channel);
+    foot.append(icon(t.channel), span('', c ? c.label[contentLang()] : repo.owner || ''));
+    el.append(span('tc-quote', t.sentence), foot);
+  } else {
+    const bottom = span('tc-bottom', '');
+    bottom.append(span('name', repo.name), span('meta', repo.owner || ''));
+    el.append(icon(t.channel), bottom, span('monogram', t.monogram));
+  }
   return el;
 }
