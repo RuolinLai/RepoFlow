@@ -58,14 +58,18 @@ const level = h => Number(h.tagName[1]);
 export function groupSections(root, labels) {
   const doc = root.ownerDocument;
   const prefix = labels.idPrefix ?? 'h-';
-  const tops = [...root.children].filter(c => c.matches(HEADINGS));
-  const top = tops.length ? Math.min(...tops.map(level)) : 7;
+  // Sections are cut at the largest heading level used at least twice. A level
+  // used once, like a lone "# Intro" in the middle of "##" sections, would
+  // otherwise swallow the whole README into one section; it still starts one.
+  const tops = [...root.children].filter(c => c.matches(HEADINGS)).map(level);
+  const repeated = tops.filter(l => tops.indexOf(l) !== tops.lastIndexOf(l));
+  const top = repeated.length ? Math.min(...repeated) : tops.length ? Math.min(...tops) : 7;
 
   // 1. Cut the README into [heading | null, nodes].
   const parts = [];
   let cur = { heading: null, nodes: [] };
   for (const node of [...root.childNodes]) {
-    if (node.nodeType === 1 && node.matches(HEADINGS) && level(node) === top) {
+    if (node.nodeType === 1 && node.matches(HEADINGS) && level(node) <= top) {
       parts.push(cur);
       cur = { heading: node, nodes: [] };
     } else {
@@ -95,7 +99,14 @@ export function groupSections(root, labels) {
     sections.push({ kind, ...p });
   }
 
-  // 3. Rebuild.
+  // 3. Rebuild. Made-up ids ("h-intro", "h-dev-docs") must not take a heading's id.
+  const used = new Set([...root.querySelectorAll('[id]')].map(e => e.id));
+  const freshId = base => {
+    let id = base;
+    for (let n = 1; used.has(id); n++) id = `${base}-${n}`;
+    used.add(id);
+    return id;
+  };
   const toc = [];
   root.replaceChildren();
   for (const s of sections) {
@@ -107,7 +118,7 @@ export function groupSections(root, labels) {
     if (label) {
       renamed.add(s.kind);
       const original = h?.textContent.trim();
-      const id = h?.id || s.id || prefix + s.kind;
+      const id = h?.id || s.id || freshId(prefix + s.kind);
       h = doc.createElement('h2');
       h.id = id;
       if (original) h.title = original;
@@ -125,7 +136,7 @@ export function groupSections(root, labels) {
   if (dev.length) {
     const box = doc.createElement('details');
     box.className = 'dev-docs';
-    box.id = prefix + 'dev-docs';
+    box.id = freshId(prefix + 'dev-docs');
     const summary = doc.createElement('summary');
     summary.textContent = labels.devDocs(dev.length);
     summary.dataset.label = '';

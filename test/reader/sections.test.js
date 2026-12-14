@@ -76,3 +76,10 @@ test('an About section joins the text before it; no headings means one intro', (
   assert.deepEqual(toc.map(e => e.text), ['Intro', 'Usage']);
   assert.deepEqual(render('Just text.').toc.map(e => e.text), ['Intro']);
 });
+
+test('a heading level used once does not swallow the README', () => {
+  // gitroomhq/postiz-app: "##" sections with a lone "# Intro" in the middle.
+  const { toc } = render('Logo.\n\n## Demo\n\nA.\n\n# Intro\n\nB.\n\n## Usage\n\nC.\n\n## License\n\nD.');
+  assert.deepEqual(toc.map(e => e.text), ['Intro', 'Demo', 'Intro', 'Usage', 'Developer docs · 1']);
+  assert.equal(new Set(toc.map(e => e.id)).size, toc.length); // the made-up intro id must not clash with "# Intro"
+});
