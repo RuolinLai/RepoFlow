@@ -1,9 +1,10 @@
-// A feed card: cover, name, summary, owner and stars.
-// The language appears on hover.
+// A feed card: cover, name, a row of tags (how hard to start, language,
+// channels), summary, owner and stars.
 import { templateCover } from './template-cover.js';
 import { t, contentLang } from './i18n.js';
 import { repoHref } from './router.js';
 import { coverSizeOk } from '../extract/cover.js';
+import { CATEGORIES, categoriesOf } from './categories.js';
 
 export function formatStars(n) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
@@ -31,8 +32,8 @@ export function ownerAvatar(owner, size = 40) {
 }
 
 /**
- * Cover on top; under it the name, two lines of summary, and a row with the
- * owner and the stars.
+ * Cover on top; under it the name, a row of tags, two lines of summary, and a
+ * row with the owner and the stars.
  * @param {object} repo a repos/{id} document
  * @param {() => void} onResize called when the card's height changes (image failed)
  */
@@ -75,14 +76,14 @@ export function createCard(repo, onResize) {
   } else {
     coverBox.append(templateCover(repo));
   }
-  if (repo.downloads?.length) coverBox.append(span('badge', t('downloadable')));
-  if (repo.language) coverBox.append(span('hover-stats', repo.language));
 
   const body = document.createElement('div');
   body.className = 'card-body';
   const title = document.createElement('h3');
   title.textContent = repo.name;
   body.append(title);
+  const tags = cardTags(repo);
+  if (tags.childElementCount) body.append(tags);
   const text = summaryText(repo);
   if (text) {
     const summary = document.createElement('p');
@@ -99,6 +100,24 @@ export function createCard(repo, onResize) {
 
   card.append(coverBox, body);
   return card;
+}
+
+const MAX_CHANNELS = 2;
+
+/** How hard to start, the language, then up to two channels, on one line. */
+function cardTags(repo) {
+  const row = document.createElement('div');
+  row.className = 'tags';
+  // Repos saved before the level existed only know their installers.
+  if (repo.level) row.append(span(`tag level level-${repo.level}`, t(`levelShort_${repo.level}`)));
+  else if (repo.downloads?.length) row.append(span('tag level level-download', t('downloadable')));
+  if (repo.language) row.append(span('tag lang', repo.language));
+  const lang = contentLang();
+  for (const id of categoriesOf(repo).slice(0, MAX_CHANNELS)) {
+    const c = CATEGORIES.find(x => x.id === id);
+    row.append(span(`tag ch-${id}`, c.label[lang]));
+  }
+  return row;
 }
 
 function span(className, text) {

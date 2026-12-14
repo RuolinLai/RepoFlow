@@ -1,9 +1,12 @@
-// Home page: a row of channels, then an endless masonry feed of repo cards.
+// Home page: an endless masonry feed of repo cards. The channel and the
+// "how hard to start" filter are picked in the filter menu next to the search
+// bar; both live in the URL (router.js).
 import { createFeed } from './feed.js';
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
 import { remember } from './repos.js';
 import { CATEGORIES } from './categories.js';
+import { LEVELS } from '../extract/difficulty.js';
 import { categoryHref } from './router.js';
 import { t, contentLang } from './i18n.js';
 import { markSeen } from './history.js';
@@ -13,7 +16,6 @@ export function createHome() {
   const grid = document.getElementById('grid');
   const status = document.getElementById('status');
   const sentinel = document.getElementById('sentinel');
-  const chips = document.getElementById('chips');
 
   const relayout = masonryGrid(grid);
 
@@ -37,26 +39,59 @@ export function createHome() {
     }
   }, { threshold: 1 });
 
-  // ---------- channels ----------
-  const chipLinks = new Map();
-  for (const c of [{ id: null, label: { zh: t('forYou'), en: t('forYou') } }, ...CATEGORIES]) {
-    const a = document.createElement('a');
-    a.className = 'chip';
-    a.href = categoryHref(c.id);
-    a.textContent = c.label[contentLang()];
-    chips.append(a);
-    chipLinks.set(c.id, a);
+  // ---------- filter menu (right of the search bar) ----------
+  // The channel and the "how hard to start" filter, in one menu.
+  const filterBox = document.getElementById('filter');
+  const filterBtn = document.getElementById('filter-btn');
+  const filterMenu = document.getElementById('filter-menu');
+  const filterLabel = document.getElementById('filter-label');
+  filterLabel.textContent = t('filter');
+
+  function menuGroup(title, items) {
+    const group = document.createElement('div');
+    group.className = 'filter-group';
+    const h = document.createElement('p');
+    h.className = 'filter-title';
+    h.textContent = title;
+    const options = document.createElement('div');
+    options.className = 'filter-options';
+    const links = new Map();
+    for (const [id, text] of items) {
+      const a = document.createElement('a');
+      a.className = 'filter-option';
+      a.textContent = text;
+      options.append(a);
+      links.set(id, a);
+    }
+    group.append(h, options);
+    filterMenu.append(group);
+    return links;
   }
+  const channelLinks = menuGroup(t('filterChannel'),
+    [[null, t('forYou')], ...CATEGORIES.map(c => [c.id, c.label[contentLang()]])]);
+  const levelLinks = menuGroup(t('levelFilter'),
+    [[null, t('levelAll')], ...LEVELS.map(id => [id, t(`levelShort_${id}`)])]);
+
+  const setMenu = open => {
+    filterMenu.hidden = !open;
+    filterBtn.setAttribute('aria-expanded', String(open));
+  };
+  filterBtn.addEventListener('click', () => setMenu(filterMenu.hidden));
+  filterMenu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('click', e => { if (!filterBox.contains(e.target)) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 
   // ---------- endless loading ----------
   let category;
+  let level;
   let feed = null;
   let loading = false;
   let generation = 0; // a channel switch makes a running load drop its result
 
-  function reset(next) {
+  function reset(next, nextLevel) {
     category = next;
-    feed = createFeed(next);
+    level = nextLevel;
+    feed = createFeed(next, nextLevel);
     generation++;
     loading = false;
     seenObserver.disconnect();
@@ -65,7 +100,20 @@ export function createHome() {
     grid.replaceChildren();
     grid.style.height = '';
     status.textContent = '';
-    for (const [id, a] of chipLinks) a.classList.toggle('active', id === next);
+    // A channel keeps the level filter, and the other way round.
+    for (const [id, a] of channelLinks) {
+      a.href = categoryHref(id, nextLevel);
+      a.classList.toggle('active', id === next);
+    }
+    for (const [id, a] of levelLinks) {
+      a.href = categoryHref(next, id);
+      a.classList.toggle('active', id === nextLevel);
+    }
+    // The button names the filters in use, if any.
+    const picked = [next && channelLinks.get(next), nextLevel && levelLinks.get(nextLevel)]
+      .filter(Boolean).map(a => a.textContent);
+    filterLabel.textContent = picked.length ? picked.join(' · ') : t('filter');
+    filterBtn.classList.toggle('on', picked.length > 0);
   }
 
   async function loadMore() {
@@ -104,14 +152,18 @@ export function createHome() {
   // finds it exactly where it was.
   let savedScroll = 0;
   return {
-    /** @param {string|null} next the channel */
-    show(next = null) {
+    /**
+     * @param {string|null} next the channel
+     * @param {string|null} nextLevel the "how hard to start" filter
+     */
+    show(next = null, nextLevel = null) {
       document.title = 'RepoFlow';
       view.hidden = false;
-      if (feed && next === category) {
+      filterBox.hidden = false;
+      if (feed && next === category && nextLevel === level) {
         scrollTo(0, savedScroll);
       } else {
-        reset(next);
+        reset(next, nextLevel);
         scrollTo(0, 0);
       }
       loadMore();
@@ -119,6 +171,8 @@ export function createHome() {
     hide() {
       if (!view.hidden) savedScroll = scrollY;
       view.hidden = true;
+      filterBox.hidden = true;
+      setMenu(false);
     },
   };
 }

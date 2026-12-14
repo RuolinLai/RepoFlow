@@ -44,8 +44,11 @@ async function fetchRepos(ids) {
   return ids.map(id => found.get(id)).filter(Boolean);
 }
 
-/** @param {string|null} [category] a channel id, or null for everything */
-export function createFeed(category = null) {
+/**
+ * @param {string|null} [category] a channel id, or null for everything
+ * @param {string|null} [level] only repos this easy to start (src/extract/difficulty.js), or null for all
+ */
+export function createFeed(category = null, level = null) {
   let order = null; // ranked ids, or null when falling back to stars
   let at = 0;
   let done = false;
@@ -54,8 +57,8 @@ export function createFeed(category = null) {
 
   async function prepare() {
     const entries = await loadIndex();
-    if (!entries) { fallback = starFeed(category); return; }
-    const inChannel = category ? entries.filter(e => e.channels?.includes(category)) : entries;
+    if (!entries) { fallback = starFeed(category, level); return; }
+    const inChannel = entries.filter(e => (!category || e.channels?.includes(category)) && (!level || e.level === level));
     const byId = new Map(entries.map(e => [e.id, e]));
     order = rankFeed(inChannel, {
       profile: interestProfile(await signals(), byId),
@@ -83,7 +86,7 @@ export function createFeed(category = null) {
 }
 
 /** The pool ordered by stars, a page at a time (the feed before phase 7). */
-function starFeed(category) {
+function starFeed(category, level) {
   let cursor = null;
   let done = false;
   return {
@@ -98,9 +101,9 @@ function starFeed(category) {
         cursor = snap.docs.at(-1) ?? cursor;
         for (const d of snap.docs) {
           const repo = { id: d.id, ...d.data() };
-          if (inCategory(repo, category)) out.push(repo);
+          if (inCategory(repo, category) && (!level || repo.level === level)) out.push(repo);
         }
-        if (!category) break;
+        if (!category && !level) break;
       }
       return out;
     },

@@ -96,7 +96,7 @@ async function route() {
     return;
   }
   detail?.hide();
-  if (r.name === 'home') home.show(r.category);
+  if (r.name === 'home') home.show(r.category, r.level);
   else if (r.name === 'search') search.show(r.q);
   else profile.show(r.tab);
 }

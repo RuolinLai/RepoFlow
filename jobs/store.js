@@ -17,7 +17,7 @@ export const FEED_CHUNK = 1500;
 const chunks = list => Array.from({ length: Math.ceil(list.length / FEED_CHUNK) }, (_, i) => list.slice(i * FEED_CHUNK, (i + 1) * FEED_CHUNK));
 
 /** What the ranking needs from a repo document. */
-const RANK_FIELDS = ['name', 'description', 'summary', 'stars', 'language', 'topics', 'source', 'fetchedAt'];
+const RANK_FIELDS = ['name', 'description', 'summary', 'stars', 'language', 'topics', 'source', 'fetchedAt', 'level'];
 
 export async function openStore({ dry }) {
   return dry ? openDryStore() : openFirestore();

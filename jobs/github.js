@@ -59,15 +59,27 @@ const INSTALLERS = [
   [/\.(appimage|deb|rpm|flatpak|snap)$/i, 'linux'],
 ];
 
-/** The latest release, if it ships something a normal user can install. */
-export async function fetchInstallers(repo) {
-  const rel = await api(`/repos/${repo.full_name}/releases/latest`);
-  if (!rel) return null;
+/** Installer platforms among a release's files. */
+export function installerPlatforms(assets = []) {
   const platforms = new Set();
-  for (const a of rel.assets || []) {
+  for (const a of assets) {
     for (const [re, p] of INSTALLERS) if (re.test(a.name)) platforms.add(p);
   }
-  return platforms.size ? { url: rel.html_url, tag: rel.tag_name, platforms: [...platforms] } : null;
+  return [...platforms];
+}
+
+/**
+ * The newest of the last 5 releases that ships something a normal user can install.
+ * Pre-releases count: some apps (FreeTube) only publish betas. One API call.
+ */
+export async function fetchInstallers(repo) {
+  const list = await api(`/repos/${repo.full_name}/releases?per_page=5`);
+  for (const rel of list || []) {
+    if (rel.draft) continue;
+    const platforms = installerPlatforms(rel.assets);
+    if (platforms.length) return { url: rel.html_url, tag: rel.tag_name, platforms };
+  }
+  return null;
 }
 
 /** The repo's own social preview image, if the owner uploaded one. Needs a token (GraphQL). */

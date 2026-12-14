@@ -22,6 +22,7 @@ import { openStore } from './store.js';
 import { classicPlan, pagesFor, interleave } from './sources.js';
 import { repoScore } from '../src/rank/score.js';
 import { categoriesOf } from '../src/web/categories.js';
+import { difficulty } from '../src/extract/difficulty.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : def; };
@@ -132,6 +133,7 @@ async function processRepo({ repo, source }) {
     if (size) cover = { url, width: size.w, height: size.h, aspectRatio: Math.round((size.w / size.h) * 1000) / 1000, source: 'social' };
   }
   const release = await gh.fetchInstallers(repo);
+  const level = difficulty({ downloads: release?.platforms || [], readme: readme.text, owner: ownerLogin, name, topics: repo.topics || [] });
 
   return {
     doc: {
@@ -152,6 +154,8 @@ async function processRepo({ repo, source }) {
       hasRelease: Boolean(release),
       releaseUrl: release?.url || null,
       downloads: release?.platforms || [],
+      level: level.level, // how hard to start: download | read | command | code | null
+      platforms: level.platforms,
       source,
     },
   };
@@ -243,6 +247,7 @@ const entries = (await store.allRepos()).map(r => ({
   lang: r.language || null,
   topics: (r.topics || []).slice(0, 8),
   channels: categoriesOf(r),
+  level: r.level ?? null,
 }));
 await store.writeFeed(entries);
 const top = [...entries].sort((a, b) => b.score - a.score).slice(0, 3).map(e => `${e.id} ${e.score}`).join(', ');

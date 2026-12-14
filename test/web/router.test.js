@@ -4,19 +4,23 @@ import { parseRoute, repoHref, categoryHref, searchHref, meHref } from '../../sr
 import { relativeTime } from '../../src/web/i18n.js';
 
 test('routes', () => {
-  const home = { name: 'home', category: null };
+  const home = { name: 'home', category: null, level: null };
   assert.deepEqual(parseRoute(''), home);
   assert.deepEqual(parseRoute('#/'), home);
   assert.deepEqual(parseRoute('#/nope/x'), home);
   assert.deepEqual(parseRoute('#/repo/me__app'), { name: 'repo', id: 'me__app' });
   assert.deepEqual(parseRoute('#/repo/Me__App/'), { name: 'repo', id: 'me__app' });
   assert.deepEqual(parseRoute(repoHref('a.b__c-d')), { name: 'repo', id: 'a.b__c-d' });
-  assert.deepEqual(parseRoute(categoryHref('ai')), { name: 'home', category: 'ai' });
+  assert.deepEqual(parseRoute(categoryHref('ai')), { name: 'home', category: 'ai', level: null });
+  assert.deepEqual(parseRoute(categoryHref('ai', 'download')), { name: 'home', category: 'ai', level: 'download' });
+  assert.deepEqual(parseRoute(categoryHref(null, 'read')), { name: 'home', category: null, level: 'read' });
+  assert.deepEqual(parseRoute('#/?level=nonsense'), home);
   assert.deepEqual(parseRoute(categoryHref(null)), home);
   assert.deepEqual(parseRoute(searchHref(' 贪吃蛇 game ')), { name: 'search', q: '贪吃蛇 game' });
   assert.deepEqual(parseRoute('#/search'), { name: 'search', q: '' });
   assert.deepEqual(parseRoute(meHref('saves')), { name: 'me', tab: 'saves' });
   assert.deepEqual(parseRoute(meHref('likes')), { name: 'me', tab: 'likes' });
+  assert.deepEqual(parseRoute(meHref('history')), { name: 'me', tab: 'history' });
   assert.deepEqual(parseRoute('#/saved'), { name: 'me', tab: 'saves' });
 });
 

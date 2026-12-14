@@ -311,7 +311,11 @@ function reactionButtons(repoId, signal, external = false) {
 /** How hard it is to start, where it runs, the language. A fact without evidence is left out. */
 function fillFacts(box, repo, md) {
   const names = t('platforms');
-  const { level, platforms } = difficulty({ downloads: repo.downloads || [], readme: md });
+  // Before the README arrives: the level the daily job saved. After: the same rules on the README.
+  const [owner, name] = (repo.fullName || `${repo.owner}/${repo.name}`).split('/');
+  const { level, platforms } = md
+    ? difficulty({ downloads: repo.downloads || [], readme: md, owner, name, topics: repo.topics || [] })
+    : { level: repo.level ?? null, platforms: repo.platforms || [] };
   const where = platforms.includes('cross') ? t('anyComputer') : platforms.map(p => names[p] || p).join(' / ');
   const cells = [
     [t('factLevel'), level && t(`level_${level}`)],

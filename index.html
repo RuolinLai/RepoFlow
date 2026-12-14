@@ -37,10 +37,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
         </button>
       </form>
+      <div class="filter" id="filter" hidden>
+        <button type="button" class="filter-btn" id="filter-btn" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+          <span id="filter-label"></span>
+        </button>
+        <div class="filter-menu" id="filter-menu" hidden></div>
+      </div>
     </header>
 
     <main class="feed" id="home">
-      <nav class="chips" id="chips"></nav>
       <div class="grid" id="grid"></div>
       <div id="sentinel"></div>
       <p class="status" id="status"></p>
@@ -49,6 +55,7 @@
     <main class="feed" id="search" hidden>
       <h1 class="page-title" id="search-title"></h1>
       <div class="grid" id="search-grid"></div>
+      <div id="search-sentinel"></div>
       <p class="status" id="search-status"></p>
     </main>
 
