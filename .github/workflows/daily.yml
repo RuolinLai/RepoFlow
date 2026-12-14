@@ -1,0 +1,29 @@
+# Runs the daily job (jobs/daily.mjs) once a day, and on demand from the Actions tab.
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+#   GH_TOKEN                  GitHub fine-grained token, public repos read-only
+#   MYMEMORY_EMAIL            the project email for MyMemory's higher daily limit
+#   FIREBASE_SERVICE_ACCOUNT  the whole text of service-account.json
+name: Daily pool update
+
+on:
+  schedule:
+    - cron: '0 9 * * *'   # 09:00 UTC every day
+  workflow_dispatch:
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: node jobs/daily.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

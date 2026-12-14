@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed feasibility check</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f5f5f5; font-family: system-ui, "Microsoft YaHei", sans-serif; color: #222; }
+  header { max-width: 1200px; margin: 0 auto 20px; }
+  header p { color: #555; margin: 4px 0; }
+  .grid { max-width: 1200px; margin: 0 auto; columns: 4 240px; column-gap: 14px; }
+  .card { display: block; break-inside: avoid; margin-bottom: 14px; background: #fff; border-radius: 12px;
+          overflow: hidden; text-decoration: none; color: inherit; box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .card img { width: 100%; display: block; background: #eee; }
+  .fallback { aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+              gap: 6px; background: linear-gradient(135deg, #c7d2fe, #fbcfe8); font-weight: 700; font-size: 18px;
+              padding: 12px; text-align: center; word-break: break-word; }
+  .fallback small { font-weight: 400; font-size: 13px; color: #444; }
+  .body { padding: 10px 12px 12px; }
+  h3 { font-size: 15px; margin: 0 0 6px; line-height: 1.35; }
+  p { font-size: 13px; margin: 0 0 6px; color: #444; line-height: 1.5; }
+  .aud { color: #777; }
+  .tags span { font-size: 12px; color: #2563eb; margin-right: 6px; }
+  .meta { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-top: 8px; gap: 8px; }
+  .meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style></head><body>
+<header>
+  <h1>可行性验证：20 个本周热门新项目</h1>
+  <p>README 里找到可用封面图：<b>19 / 20</b>（95%）</p>
+  <p>AI 介绍生成成功：<b>20 / 20</b></p>
+  <p>渐变色卡片是没有封面图、需要用模板生成封面的项目。</p>
+</header>
+<div class="grid">
+<a class="card" href="https://github.com/tiann/iDroid" target="_blank" rel="noopener">
+  <img src="https://img.youtube.com/vi/Af5EwiU-crM/maxresdefault.jpg" alt="" loading="lazy">
+  <div class="body">
+    <h3>在 Android 上原生运行 iOS 系统</h3>
+    <p>无需刷机、Root，直接在普通 Android 应用里原生运行未改动的 iOS 系统。</p>
+    <p class="aud">适合：对移动系统移植和跨平台运行感兴趣的编程新手</p>
+    <div class="tags"><span>#iOS on Android</span><span>#跨平台</span><span>#系统移植</span></div>
+    <div class="meta"><span>tiann/iDroid</span><span>★ 11410</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/51bodila/all-uncensored-ai" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/51bodila/all-uncensored-ai/main/assets/hero.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>本地免费无审查 AI 一键装</h3>
+    <p>一条指令自动检测设备、挑选最强模型、安装 Ollama 并调优，离线、私密、免费使用。</p>
+    <p class="aud">适合：想在电脑或手机本地运行 AI、注重隐私且不想写代码的编程新手</p>
+    <div class="tags"><span>#本地AI</span><span>#离线隐私</span><span>#一键安装</span></div>
+    <div class="meta"><span>51bodila/all-uncensored-ai</span><span>★ 6176</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/RitOnchain/awesome-claude-trading" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/RitOnchain/awesome-claude-trading/main/assets/banner-light.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>Claude 量化交易全攻略</h3>
+    <p>帮助零基础学员在 GitHub 上通过 Claude 学习、编写、回测并部署系统化交易策略。</p>
+    <p class="aud">适合：编程新手、金融爱好者、想入门量化交易的人</p>
+    <div class="tags"><span>#量化交易</span><span>#Claude AI</span><span>#开源资源</span></div>
+    <div class="meta"><span>RitOnchain/awesome-claude-trading</span><span>★ 4509</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/51bodila/quant-trading-math" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/51bodila/quant-trading-math/main/assets/banner-light.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>量化交易数学全攻略：公式+代码一步到位</h3>
+    <p>提供 10 层级、50 条公式、152 个经测试的 Python 函数，帮助新手快速实现量化交易策略并备考面试。</p>
+    <p class="aud">适合：编程入门者、对量化交易感兴趣的学生或业余投资者</p>
+    <div class="tags"><span>#量化交易</span><span>#数学公式</span><span>#Python函数</span><span>#面试准备</span><span>#开源库</span></div>
+    <div class="meta"><span>51bodila/quant-trading-math</span><span>★ 3768</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/anshpay/simbox" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/anshpay/simbox/main/docs/assets/boot-collapse.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>Linux上全平台Apple开发神器</h3>
+    <p>在 Linux 上零虚拟机运行 iOS、iPadOS、watchOS、tvOS 等模拟器，支持 SwiftUI、XCTest、React Native、Flutter，几乎原生速度。</p>
+    <p class="aud">适合：想在 Linux 环境开发或测试 Apple 应用的学生、开源爱好者和跨平台开发者</p>
+    <div class="tags"><span>#Linux</span><span>#Apple模拟器</span><span>#跨平台开发</span></div>
+    <div class="meta"><span>anshpay/simbox</span><span>★ 3111</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/QwenLM/Qwen-SVG" target="_blank" rel="noopener">
+  <img src="https://ofasys-vgen-shanghai.oss-cn-shanghai.aliyuncs.com/qwen-svg/github/previews/fa222ed-20261209T103039Z/tea-scene.webp?OSSAccessKeyId=LTAI5t8TikiJXmb33ncSnHJz&#38;Expires=1828347212&#38;Signature=%2FIf%2BKJagmLShe9mH5IXEDmw4bIM%3D" alt="" loading="lazy">
+  <div class="body">
+    <h3>一行代码生成图像、文字和音频</h3>
+    <p>只用一段 SVG‑style 代码，就能同时生成图片/视频、字幕和声音，让多模态创作更直观易懂。</p>
+    <p class="aud">适合：对多模态 AI、生成式模型感兴趣或想用代码绘图的编程入门者</p>
+    <div class="tags"><span>#多模态生成</span><span>#SVG 编码</span><span>#AI 创意</span></div>
+    <div class="meta"><span>QwenLM/Qwen-SVG</span><span>★ 3081</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/Misakago/langcore-live2d-studio" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/Misakago/langcore-live2d-studio/main/docs/wechat-feature.jpg" alt="" loading="lazy">
+  <div class="body">
+    <h3>在浏览器里玩转 Live2D 动态角色</h3>
+    <p>零依赖 WebGL2 Live2D 工作台，实时驱动 47 层角色模型，支持 ARKit 脸部追踪，多语言 UI，随时上手。</p>
+    <p class="aud">适合：对前端、WebGL、动画或 AI 角色感兴趣的编程新人和爱好者</p>
+    <div class="tags"><span>#Live2D</span><span>#WebGL2</span><span>#前端入门</span><span>#动画制作</span><span>#AI角色</span></div>
+    <div class="meta"><span>Misakago/langcore-live2d-studio</span><span>★ 3080</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/sai2fast/zword" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/sai2fast/zword/main/docs/assets/zword-decbench.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>秒级逆向，AI专用的二进制反编译引擎</h3>
+    <p>几秒内把整个可执行文件反编译成可读的 C 伪代码，答案附带原始字节。</p>
+    <p class="aud">适合：对逆向工程、AI 辅助编程感兴趣的编程入门者和学生</p>
+    <div class="tags"><span>#逆向工程</span><span>#AI工具</span><span>#Rust实现</span><span>#跨平台</span><span>#MCP服务器</span></div>
+    <div class="meta"><span>sai2fast/zword</span><span>★ 2773</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/RitOnchain/awesome-free-ai-apis" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/RitOnchain/awesome-free-ai-apis/main/assets/banner-light.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>免费 AI 接口大全，省钱又好用</h3>
+    <p>收录 89 家免费 AI 服务商、458 款模型，每月可免费调用 20 万次，帮你快速找到无需信用卡的 AI API。</p>
+    <p class="aud">适合：对 AI 开发、实验或学习感兴趣的编程新人、学生和创业者</p>
+    <div class="tags"><span>#免费API</span><span>#AI模型</span><span>#开发者资源</span></div>
+    <div class="meta"><span>RitOnchain/awesome-free-ai-apis</span><span>★ 2714</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/ACE-Music/ACE-Music-V1-Flash" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/main/docs/images/flash-logo.jpg" alt="" loading="lazy">
+  <div class="body">
+    <h3>本地极速生成完整歌曲的 AI 模型</h3>
+    <p>在本机上把文字提示实时转成高质量完整歌曲，速度快于播放。</p>
+    <p class="aud">适合：对音乐生成、AI 编程感兴趣的入门者</p>
+    <div class="tags"><span>#音乐生成</span><span>#本地推理</span><span>#开源模型</span></div>
+    <div class="meta"><span>ACE-Music/ACE-Music-V1-Flash</span><span>★ 1918</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/anomalyco/tear" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/anomalyco/tear/dev/brand/tear/sixy.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>自动找出并发和协议漏洞的神器</h3>
+    <p>帮助你用确定性模拟和模型测试，快速发现真实代码中的并发、状态和协议错误。</p>
+    <p class="aud">适合：适合想提升代码可靠性、学习自动化测试的开发者和测试新人</p>
+    <div class="tags"><span>#并发测试</span><span>#模型测试</span><span>#属性测试</span><span>#自动化调试</span></div>
+    <div class="meta"><span>anomalyco/tear</span><span>★ 1739</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/shengshu-ai/Vidu-S3" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/shengshu-ai/Vidu-S3/main/assets/vidu-s3-backbone-refiner.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>实时互动视频生成神器</h3>
+    <p>让头像说话、动作同步，实时编辑视频，代码即可控制。</p>
+    <p class="aud">适合：对 AI 视频、实时特效和游戏开发感兴趣的编程新手</p>
+    <div class="tags"><span>#实时视频</span><span>#AI 动画</span><span>#开源项目</span></div>
+    <div class="meta"><span>shengshu-ai/Vidu-S3</span><span>★ 1603</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/facebookresearch/universal-brain" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/facebookresearch/universal-brain/main/assets/hero_paper.webp" alt="" loading="lazy">
+  <div class="body">
+    <h3>全能脑信号模型，一键搞定</h3>
+    <p>帮助你用同一个模型处理 EEG、MEG、iEEG、fMRI、fNIRS 等脑信号数据，省时省力。</p>
+    <p class="aud">适合：对脑科学或机器学习感兴趣的编程新手</p>
+    <div class="tags"><span>#脑信号</span><span>#多模态模型</span><span>#开源工具</span></div>
+    <div class="meta"><span>facebookresearch/universal-brain</span><span>★ 1542</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/anomalyco/blood" target="_blank" rel="noopener">
+  <div class="fallback">blood<small></small></div>
+  <div class="body">
+    <h3>零 unsafe 的安全系统语言 Blood</h3>
+    <p>提供零 unsafe、类型化副作用、所有权语义的系统编程语言，并已发布多款高速 CLI 工具。</p>
+    <p class="aud">适合：想学习安全系统编程或尝试新语言的开发者</p>
+    <div class="tags"><span>#安全系统语言</span><span>#零 unsafe</span><span>#CLI工具</span></div>
+    <div class="meta"><span>anomalyco/blood</span><span>★ 1510</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/liebridunin1973/meshmuse" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/liebridunin1973/meshmuse/main/docs/banner.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>AI 助手让 Blender 只说话不点鼠标</h3>
+    <p>在 Blender 中用自然语言指令，AI 自动创建模型、材质和灯光，省去繁琐操作。</p>
+    <p class="aud">适合：对 Blender 感兴趣、想用 AI 加速建模的编程新手和艺术创作者</p>
+    <div class="tags"><span>#Blender插件</span><span>#AI建模</span><span>#MCP桥接</span></div>
+    <div class="meta"><span>liebridunin1973/meshmuse</span><span>★ 1441</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/warpdotdev/open-factory-spec" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/warpdotdev/open-factory-spec/main/docs/assets/factory-stack.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>一键定义软件工厂的规范</h3>
+    <p>帮助团队用声明式文件统一管理构建、测试、部署等流程，实现代码即配置。</p>
+    <p class="aud">适合：适合想把开发流程标准化的团队和编程新手</p>
+    <div class="tags"><span>#软件工厂</span><span>#声明式配置</span><span>#DevOps</span></div>
+    <div class="meta"><span>warpdotdev/open-factory-spec</span><span>★ 1230</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/erkamyaman/sleepytoken" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/erkamyaman/sleepytoken/main/docs/assets/logo.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>AI 夜间自动写代码</h3>
+    <p>在你睡觉时，自动使用剩余的 AI token，把笔记里的想法交给编码助手完成项目。</p>
+    <p class="aud">适合：想利用 AI 自动化编程、但不熟悉部署流程的编程新手</p>
+    <div class="tags"><span>#AI 自动化</span><span>#夜间任务</span><span>#Rust</span></div>
+    <div class="meta"><span>erkamyaman/sleepytoken</span><span>★ 1206</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/petergpt/cpp-3d-styles" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/petergpt/cpp-3d-styles/main/docs/viewer.webp" alt="" loading="lazy">
+  <div class="body">
+    <h3>用 C++ 轻松玩转 3D 动画风格</h3>
+    <p>提供 630 种动画风格和 15 部短片示例，帮助你快速学习并改写 C++ 代码生成新场景。</p>
+    <p class="aud">适合：编程新手、对 3D 渲染感兴趣的学生、想用代码制作动画的创作者</p>
+    <div class="tags"><span>#C++</span><span>#3D渲染</span><span>#动画风格</span></div>
+    <div class="meta"><span>petergpt/cpp-3d-styles</span><span>★ 1188</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/maobao-ai/banana3-25d-parallax" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/maobao-ai/banana3-25d-parallax/main/assets/showcase_promo.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>一图秒变60帧3D视差</h3>
+    <p>把单张平面图自动拆层，生成真实3D深度、60fps的短视频，无需手动抠图。</p>
+    <p class="aud">适合：对 AI 图像处理、短视频制作感兴趣的编程新人或视觉创作者</p>
+    <div class="tags"><span>#2.5D视差</span><span>#Nano Banana 3</span><span>#Python脚本</span></div>
+    <div class="meta"><span>maobao-ai/banana3-25d-parallax</span><span>★ 1086</span></div>
+  </div>
+</a>
+<a class="card" href="https://github.com/51bodila/awesome-chatgpt-trading" target="_blank" rel="noopener">
+  <img src="https://raw.githubusercontent.com/51bodila/awesome-chatgpt-trading/main/assets/banner.png" alt="" loading="lazy">
+  <div class="body">
+    <h3>AI 驱动的量化交易全指南</h3>
+    <p>零基础学量化或直接使用 AI 交易代理，支持回测、实盘，兼容 ChatGPT 与 Codex。</p>
+    <p class="aud">适合：编程新手、金融爱好者、想用 AI 自动化交易的入门者</p>
+    <div class="tags"><span>#量化交易</span><span>#AI代理</span><span>#ChatGPT</span></div>
+    <div class="meta"><span>51bodila/awesome-chatgpt-trading</span><span>★ 982</span></div>
+  </div>
+</a>
+</div>
+</body></html>

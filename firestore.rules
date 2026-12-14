@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// First version: anyone can read the pool, only the daily job writes it.
+// The daily job uses the Admin SDK, which bypasses these rules.
+// Likes, saves, comments and users/ get their rules in phase 6.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /repos/{repoId} {
+      allow read: if true;
+      allow write: if false;
+
+      match /translations/{lang} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // Everything else is closed until its phase adds a rule.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

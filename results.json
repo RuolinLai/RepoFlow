@@ -1,0 +1,424 @@
+[
+  {
+    "repo": "tiann/iDroid",
+    "stars": 11410,
+    "candidates": 1,
+    "cover": {
+      "url": "https://img.youtube.com/vi/Af5EwiU-crM/maxresdefault.jpg",
+      "w": 1280,
+      "h": 720,
+      "ratio": 1.7777777777777777
+    },
+    "ai": {
+      "title": "在 Android 上原生运行 iOS 系统",
+      "summary": "无需刷机、Root，直接在普通 Android 应用里原生运行未改动的 iOS 系统。",
+      "audience": "对移动系统移植和跨平台运行感兴趣的编程新手",
+      "tags": [
+        "iOS on Android",
+        "跨平台",
+        "系统移植"
+      ]
+    }
+  },
+  {
+    "repo": "51bodila/all-uncensored-ai",
+    "stars": 6176,
+    "candidates": 9,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/51bodila/all-uncensored-ai/main/assets/hero.png",
+      "w": 1280,
+      "h": 504,
+      "ratio": 2.5396825396825395
+    },
+    "ai": {
+      "title": "本地免费无审查 AI 一键装",
+      "summary": "一条指令自动检测设备、挑选最强模型、安装 Ollama 并调优，离线、私密、免费使用。",
+      "audience": "想在电脑或手机本地运行 AI、注重隐私且不想写代码的编程新手",
+      "tags": [
+        "本地AI",
+        "离线隐私",
+        "一键安装"
+      ]
+    }
+  },
+  {
+    "repo": "RitOnchain/awesome-claude-trading",
+    "stars": 4509,
+    "candidates": 1,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/RitOnchain/awesome-claude-trading/main/assets/banner-light.png",
+      "w": 2560,
+      "h": 800,
+      "ratio": 3.2
+    },
+    "ai": {
+      "title": "Claude 量化交易全攻略",
+      "summary": "帮助零基础学员在 GitHub 上通过 Claude 学习、编写、回测并部署系统化交易策略。",
+      "audience": "编程新手、金融爱好者、想入门量化交易的人",
+      "tags": [
+        "量化交易",
+        "Claude AI",
+        "开源资源"
+      ]
+    }
+  },
+  {
+    "repo": "51bodila/quant-trading-math",
+    "stars": 3768,
+    "candidates": 2,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/51bodila/quant-trading-math/main/assets/banner-light.png",
+      "w": 2560,
+      "h": 800,
+      "ratio": 3.2
+    },
+    "ai": {
+      "title": "量化交易数学全攻略：公式+代码一步到位",
+      "summary": "提供 10 层级、50 条公式、152 个经测试的 Python 函数，帮助新手快速实现量化交易策略并备考面试。",
+      "audience": "编程入门者、对量化交易感兴趣的学生或业余投资者",
+      "tags": [
+        "量化交易",
+        "数学公式",
+        "Python函数",
+        "面试准备",
+        "开源库"
+      ]
+    }
+  },
+  {
+    "repo": "anshpay/simbox",
+    "stars": 3111,
+    "candidates": 9,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/anshpay/simbox/main/docs/assets/boot-collapse.png",
+      "w": 1200,
+      "h": 1311,
+      "ratio": 0.9153318077803204
+    },
+    "ai": {
+      "title": "Linux上全平台Apple开发神器",
+      "summary": "在 Linux 上零虚拟机运行 iOS、iPadOS、watchOS、tvOS 等模拟器，支持 SwiftUI、XCTest、React Native、Flutter，几乎原生速度。",
+      "audience": "想在 Linux 环境开发或测试 Apple 应用的学生、开源爱好者和跨平台开发者",
+      "tags": [
+        "Linux",
+        "Apple模拟器",
+        "跨平台开发"
+      ]
+    }
+  },
+  {
+    "repo": "QwenLM/Qwen-SVG",
+    "stars": 3081,
+    "candidates": 9,
+    "cover": {
+      "url": "https://ofasys-vgen-shanghai.oss-cn-shanghai.aliyuncs.com/qwen-svg/github/previews/fa222ed-20261209T103039Z/tea-scene.webp?OSSAccessKeyId=LTAI5t8TikiJXmb33ncSnHJz&Expires=1828347212&Signature=%2FIf%2BKJagmLShe9mH5IXEDmw4bIM%3D",
+      "w": 1600,
+      "h": 613,
+      "ratio": 2.6101141924959217
+    },
+    "ai": {
+      "title": "一行代码生成图像、文字和音频",
+      "summary": "只用一段 SVG‑style 代码，就能同时生成图片/视频、字幕和声音，让多模态创作更直观易懂。",
+      "audience": "对多模态 AI、生成式模型感兴趣或想用代码绘图的编程入门者",
+      "tags": [
+        "多模态生成",
+        "SVG 编码",
+        "AI 创意"
+      ]
+    }
+  },
+  {
+    "repo": "Misakago/langcore-live2d-studio",
+    "stars": 3080,
+    "candidates": 55,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/Misakago/langcore-live2d-studio/main/docs/wechat-feature.jpg",
+      "w": 712,
+      "h": 508,
+      "ratio": 1.4015748031496063
+    },
+    "ai": {
+      "title": "在浏览器里玩转 Live2D 动态角色",
+      "summary": "零依赖 WebGL2 Live2D 工作台，实时驱动 47 层角色模型，支持 ARKit 脸部追踪，多语言 UI，随时上手。",
+      "audience": "对前端、WebGL、动画或 AI 角色感兴趣的编程新人和爱好者",
+      "tags": [
+        "Live2D",
+        "WebGL2",
+        "前端入门",
+        "动画制作",
+        "AI角色"
+      ]
+    }
+  },
+  {
+    "repo": "sai2fast/zword",
+    "stars": 2773,
+    "candidates": 3,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/sai2fast/zword/main/docs/assets/zword-decbench.png",
+      "w": 2100,
+      "h": 1440,
+      "ratio": 1.4583333333333333
+    },
+    "ai": {
+      "title": "秒级逆向，AI专用的二进制反编译引擎",
+      "summary": "几秒内把整个可执行文件反编译成可读的 C 伪代码，答案附带原始字节。",
+      "audience": "对逆向工程、AI 辅助编程感兴趣的编程入门者和学生",
+      "tags": [
+        "逆向工程",
+        "AI工具",
+        "Rust实现",
+        "跨平台",
+        "MCP服务器"
+      ]
+    }
+  },
+  {
+    "repo": "RitOnchain/awesome-free-ai-apis",
+    "stars": 2714,
+    "candidates": 2,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/RitOnchain/awesome-free-ai-apis/main/assets/banner-light.png",
+      "w": 1600,
+      "h": 560,
+      "ratio": 2.857142857142857
+    },
+    "ai": {
+      "title": "免费 AI 接口大全，省钱又好用",
+      "summary": "收录 89 家免费 AI 服务商、458 款模型，每月可免费调用 20 万次，帮你快速找到无需信用卡的 AI API。",
+      "audience": "对 AI 开发、实验或学习感兴趣的编程新人、学生和创业者",
+      "tags": [
+        "免费API",
+        "AI模型",
+        "开发者资源"
+      ]
+    }
+  },
+  {
+    "repo": "ACE-Music/ACE-Music-V1-Flash",
+    "stars": 1918,
+    "candidates": 4,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/ACE-Music/ACE-Music-V1-Flash/main/docs/images/flash-logo.jpg",
+      "w": 600,
+      "h": 600,
+      "ratio": 1
+    },
+    "ai": {
+      "title": "本地极速生成完整歌曲的 AI 模型",
+      "summary": "在本机上把文字提示实时转成高质量完整歌曲，速度快于播放。",
+      "audience": "对音乐生成、AI 编程感兴趣的入门者",
+      "tags": [
+        "音乐生成",
+        "本地推理",
+        "开源模型"
+      ]
+    }
+  },
+  {
+    "repo": "anomalyco/tear",
+    "stars": 1739,
+    "candidates": 1,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/anomalyco/tear/dev/brand/tear/sixy.png",
+      "w": 512,
+      "h": 512,
+      "ratio": 1
+    },
+    "ai": {
+      "title": "自动找出并发和协议漏洞的神器",
+      "summary": "帮助你用确定性模拟和模型测试，快速发现真实代码中的并发、状态和协议错误。",
+      "audience": "适合想提升代码可靠性、学习自动化测试的开发者和测试新人",
+      "tags": [
+        "并发测试",
+        "模型测试",
+        "属性测试",
+        "自动化调试"
+      ]
+    }
+  },
+  {
+    "repo": "shengshu-ai/Vidu-S3",
+    "stars": 1603,
+    "candidates": 6,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/shengshu-ai/Vidu-S3/main/assets/vidu-s3-backbone-refiner.png",
+      "w": 2080,
+      "h": 620,
+      "ratio": 3.3548387096774195
+    },
+    "ai": {
+      "title": "实时互动视频生成神器",
+      "summary": "让头像说话、动作同步，实时编辑视频，代码即可控制。",
+      "audience": "对 AI 视频、实时特效和游戏开发感兴趣的编程新手",
+      "tags": [
+        "实时视频",
+        "AI 动画",
+        "开源项目"
+      ]
+    }
+  },
+  {
+    "repo": "facebookresearch/universal-brain",
+    "stars": 1542,
+    "candidates": 1,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/facebookresearch/universal-brain/main/assets/hero_paper.webp",
+      "w": 2000,
+      "h": 622,
+      "ratio": 3.215434083601286
+    },
+    "ai": {
+      "title": "全能脑信号模型，一键搞定",
+      "summary": "帮助你用同一个模型处理 EEG、MEG、iEEG、fMRI、fNIRS 等脑信号数据，省时省力。",
+      "audience": "对脑科学或机器学习感兴趣的编程新手",
+      "tags": [
+        "脑信号",
+        "多模态模型",
+        "开源工具"
+      ]
+    }
+  },
+  {
+    "repo": "anomalyco/blood",
+    "stars": 1510,
+    "candidates": 0,
+    "cover": null,
+    "ai": {
+      "title": "零 unsafe 的安全系统语言 Blood",
+      "summary": "提供零 unsafe、类型化副作用、所有权语义的系统编程语言，并已发布多款高速 CLI 工具。",
+      "audience": "想学习安全系统编程或尝试新语言的开发者",
+      "tags": [
+        "安全系统语言",
+        "零 unsafe",
+        "CLI工具"
+      ]
+    }
+  },
+  {
+    "repo": "liebridunin1973/meshmuse",
+    "stars": 1441,
+    "candidates": 7,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/liebridunin1973/meshmuse/main/docs/banner.png",
+      "w": 1920,
+      "h": 960,
+      "ratio": 2
+    },
+    "ai": {
+      "title": "AI 助手让 Blender 只说话不点鼠标",
+      "summary": "在 Blender 中用自然语言指令，AI 自动创建模型、材质和灯光，省去繁琐操作。",
+      "audience": "对 Blender 感兴趣、想用 AI 加速建模的编程新手和艺术创作者",
+      "tags": [
+        "Blender插件",
+        "AI建模",
+        "MCP桥接"
+      ]
+    }
+  },
+  {
+    "repo": "warpdotdev/open-factory-spec",
+    "stars": 1230,
+    "candidates": 3,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/warpdotdev/open-factory-spec/main/docs/assets/factory-stack.png",
+      "w": 2400,
+      "h": 1200,
+      "ratio": 2
+    },
+    "ai": {
+      "title": "一键定义软件工厂的规范",
+      "summary": "帮助团队用声明式文件统一管理构建、测试、部署等流程，实现代码即配置。",
+      "audience": "适合想把开发流程标准化的团队和编程新手",
+      "tags": [
+        "软件工厂",
+        "声明式配置",
+        "DevOps"
+      ]
+    }
+  },
+  {
+    "repo": "erkamyaman/sleepytoken",
+    "stars": 1206,
+    "candidates": 2,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/erkamyaman/sleepytoken/main/docs/assets/logo.png",
+      "w": 640,
+      "h": 457,
+      "ratio": 1.400437636761488
+    },
+    "ai": {
+      "title": "AI 夜间自动写代码",
+      "summary": "在你睡觉时，自动使用剩余的 AI token，把笔记里的想法交给编码助手完成项目。",
+      "audience": "想利用 AI 自动化编程、但不熟悉部署流程的编程新手",
+      "tags": [
+        "AI 自动化",
+        "夜间任务",
+        "Rust"
+      ]
+    }
+  },
+  {
+    "repo": "petergpt/cpp-3d-styles",
+    "stars": 1188,
+    "candidates": 4,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/petergpt/cpp-3d-styles/main/docs/viewer.webp",
+      "w": 928,
+      "h": 522,
+      "ratio": 1.7777777777777777
+    },
+    "ai": {
+      "title": "用 C++ 轻松玩转 3D 动画风格",
+      "summary": "提供 630 种动画风格和 15 部短片示例，帮助你快速学习并改写 C++ 代码生成新场景。",
+      "audience": "编程新手、对 3D 渲染感兴趣的学生、想用代码制作动画的创作者",
+      "tags": [
+        "C++",
+        "3D渲染",
+        "动画风格"
+      ]
+    }
+  },
+  {
+    "repo": "maobao-ai/banana3-25d-parallax",
+    "stars": 1086,
+    "candidates": 2,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/maobao-ai/banana3-25d-parallax/main/assets/showcase_promo.png",
+      "w": 1920,
+      "h": 720,
+      "ratio": 2.6666666666666665
+    },
+    "ai": {
+      "title": "一图秒变60帧3D视差",
+      "summary": "把单张平面图自动拆层，生成真实3D深度、60fps的短视频，无需手动抠图。",
+      "audience": "对 AI 图像处理、短视频制作感兴趣的编程新人或视觉创作者",
+      "tags": [
+        "2.5D视差",
+        "Nano Banana 3",
+        "Python脚本"
+      ]
+    }
+  },
+  {
+    "repo": "51bodila/awesome-chatgpt-trading",
+    "stars": 982,
+    "candidates": 2,
+    "cover": {
+      "url": "https://raw.githubusercontent.com/51bodila/awesome-chatgpt-trading/main/assets/banner.png",
+      "w": 2720,
+      "h": 1530,
+      "ratio": 1.7777777777777777
+    },
+    "ai": {
+      "title": "AI 驱动的量化交易全指南",
+      "summary": "零基础学量化或直接使用 AI 交易代理，支持回测、实盘，兼容 ChatGPT 与 Codex。",
+      "audience": "编程新手、金融爱好者、想用 AI 自动化交易的入门者",
+      "tags": [
+        "量化交易",
+        "AI代理",
+        "ChatGPT"
+      ]
+    }
+  }
+]

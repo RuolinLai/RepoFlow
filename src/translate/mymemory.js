@@ -1,0 +1,48 @@
+// MyMemory translation (DESIGN.md section 5). The only file that knows about
+// MyMemory: swapping in a paid service later means replacing this file.
+//
+// Limits: about 5,000 characters a day without an email, about 50,000 with one.
+// The email is for the daily job only, never in website code.
+
+const CODES = { en: 'en', zh: 'zh-CN' };
+const MAX_CHARS = 500; // MyMemory rejects longer requests
+
+export class QuotaError extends Error {}
+
+/**
+ * @param {string} text  plain text, no code or links
+ * @param {'en' | 'zh'} from
+ * @param {'en' | 'zh'} to
+ * @param {{ email?: string }} [opts]
+ * @returns {Promise<string>}
+ */
+export async function translate(text, from, to, { email } = {}) {
+  if (from === to || !text.trim()) return text;
+  const parts = splitForLimit(text, MAX_CHARS);
+  const out = [];
+  for (const part of parts) {
+    const params = new URLSearchParams({ q: part, langpair: `${CODES[from]}|${CODES[to]}` });
+    if (email) params.set('de', email);
+    const res = await fetch(`https://api.mymemory.translated.net/get?${params}`, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json();
+    if (data.responseStatus === 429 || /QUOTA|LIMIT/i.test(data.responseDetails || '')) throw new QuotaError(data.responseDetails);
+    if (data.responseStatus !== 200) throw new Error(`MyMemory: ${data.responseStatus} ${data.responseDetails}`);
+    out.push(data.responseData.translatedText);
+  }
+  return out.join(to === 'zh' ? '' : ' ');
+}
+
+/** Split on sentence ends so each piece is under the limit. */
+export function splitForLimit(text, max) {
+  if (text.length <= max) return [text];
+  const sentences = text.match(/[^.!?。！？]+[.!?。！？]*\s*/g) || [text];
+  const parts = [];
+  let cur = '';
+  for (const s of sentences) {
+    if ((cur + s).length > max && cur) { parts.push(cur.trim()); cur = ''; }
+    if (s.length > max) { for (let i = 0; i < s.length; i += max) parts.push(s.slice(i, i + max)); continue; }
+    cur += s;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+  return parts;
+}

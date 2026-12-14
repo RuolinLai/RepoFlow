@@ -1,0 +1,322 @@
+[
+  {
+    "repo": "localsend/localsend",
+    "from": "en",
+    "to": "zh",
+    "text": "LocalSend is a free, open-source app that allows you to securely share files and messages with nearby devices over your local network without needing an internet connection.",
+    "mymemory": "LocalSend是一款免费的开源应用程序，让您无需互联网连接即可通过本地网络与附近的设备安全地共享文件和消息。",
+    "argos": "localSend是一个免费的开源应用程序,允许您在本地网络上安全地与附近的设备共享文件和消息,而无需互联网连接."
+  },
+  {
+    "repo": "localsend/localsend",
+    "from": "en",
+    "to": "zh",
+    "text": "LocalSend is a cross-platform app that enables secure communication between devices using a REST API and HTTPS encryption. Unlike other messaging apps that rely on external servers, LocalSend doesn't require an internet connection or third-party servers, making it a fast and reliable solution for local communication.",
+    "mymemory": "LocalSend是一款跨平台应用程序，使用REST API和HTTPS加密实现设备之间的安全通信。与其他依赖外部服务器的即时通讯应用不同，LocalSend不需要互联网连接或第三方服务器，因此是快速可靠的本地通信解决方案。",
+    "argos": "LocalSend是一款跨平台的应用软件,可以使用REST API和HTTPS加密实现设备之间的安全通信. 与其他依赖外部服务器的邮件应用不同,LocalSend并不需要互联网连接或第三方服务器,这使得它成为了本地通信的快速而可靠的解决方案."
+  },
+  {
+    "repo": "localsend/localsend",
+    "from": "en",
+    "to": "zh",
+    "text": "It is recommended to download the app either from an app store or from a package manager because the app does not have an auto-update.",
+    "mymemory": "建议从应用商店或包管理器下载该应用，因为该应用不具备自动更新功能。",
+    "argos": "建议从应用程序商店或从软件包管理器下载该应用程序,因为该应用程序没有自动更新."
+  },
+  {
+    "repo": "localsend/localsend",
+    "from": "en",
+    "to": "zh",
+    "text": "Read more about [distribution channels][].",
+    "mymemory": "阅读有关[分销渠道][]的更多信息。",
+    "argos": "更多信息,请访问[分配频道][]。"
+  },
+  {
+    "repo": "localsend/localsend",
+    "from": "en",
+    "to": "zh",
+    "text": "In most cases, LocalSend should work out of the box. However, if you are having trouble sending or receiving files, you may need to configure your firewall to allow LocalSend to communicate over your local network.",
+    "mymemory": "在大多数情况下，LocalSend 应该可以开箱即用。但是，如果您在发送或接收文件时遇到问题，可能需要配置防火墙，以允许 LocalSend 通过您的局域网进行通信。",
+    "argos": "在大多数情况下,LocalSend应该从框外工作. 然而,如果您发送或接收文件有困难, 您可能需要配置您的防火墙, 让 LocalSend 通过您的本地网络进行通信 。"
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "from": "en",
+    "to": "zh",
+    "text": "An open source virtual whiteboard with a hand-drawn style, collaborative and end-to-end encrypted. Sketch diagrams, wireframes or whatever you like at excalidraw.com, or embed the editor in your own app with the `@excalidraw/excalidraw` React component.",
+    "mymemory": "一款开源的虚拟白板，具有手绘风格，支持协作，并采用端到端加密。您可以在 excalidraw.com 上绘制草图、线框图或任何您喜欢的内容，也可以使用 `@excalidraw/excalidraw` React 组件将编辑器嵌入到您自己的应用程序中。",
+    "argos": "一个开源虚拟白板,具有手绘风格,协作和端到端加密. 在excalidraw.com上,或将编辑器嵌入自己的应用中, 反应组件 。"
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "from": "en",
+    "to": "zh",
+    "text": "The Excalidraw editor (npm package) supports:",
+    "mymemory": "Excalidraw 编辑器（npm 包）支持：",
+    "argos": "Excalidraw 编辑器( npm 包) 支持 :"
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "from": "en",
+    "to": "zh",
+    "text": "💯 Free and open source: MIT licensed. 🎨 Infinite canvas: zoom and pan without running out of room, with a minimap to find your way around. ✍️ Hand-drawn style: shapes, arrows and text that look sketched, with a choice of fonts, in light or dark mode. ⚒️ Wide range of tools: rectangle, diamond, ellipse, arrow, line, free-draw, text, sticky notes, frames, web embeds, laser pointer, eraser and more…",
+    "mymemory": "💯 免费且开源：采用 MIT 许可证。🎨 无限画布：缩放和平移时不会用尽空间，并有小地图帮助您找到方向。✍️ 手绘风格：形状、箭头和文本看起来像草图，可选择字体，有浅色或深色模式。⚒️ 丰富的工具：矩形、菱形、椭圆形、箭头、直线、自由绘图、文本、便签、边框、网页嵌入、激光笔、橡皮擦等……",
+    "argos": "QQ自由开源:麻省理工获得许可. 🎨 无限的帆布:在不跑出房间的情况下放大并平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地平地 QQ 手绘风格:外观为素描的形状,箭头和文字,有字体选择,为浅色或暗色模式. ⚒️ 工具范围很广:矩形,菱形,椭圆形,箭形,行形,自由地画,文字,粘贴的笔记,框,网嵌,激光指针,擦去等. ."
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "from": "en",
+    "to": "zh",
+    "text": "The app hosted at excalidraw.com is a minimal showcase of what you can build with Excalidraw. Its source code is part of this repository as well, and the app features:",
+    "mymemory": "托管在 excalidraw.com 上的应用程序只是一个最基本的展示，展示了您可以使用 Excalidraw 构建的内容。其源代码也是此代码仓库的一部分，该应用具有以下功能：",
+    "argos": "由excalidraw.com主机主机运行的应用程序,是您用Excalidraw构建的最小展示. 它的源代码也是这个寄存器的一部分,应用程序的功能是:"
+  },
+  {
+    "repo": "excalidraw/excalidraw",
+    "from": "en",
+    "to": "zh",
+    "text": "📡 PWA support: works offline. 🤼 Real-time collaboration: draw together in the same scene. 🔒 End-to-end encryption: the server can't read what you draw. 💾 Local-first: autosaves to the browser. 🔗 Shareable links: export to a read-only link you can share with others. ✨ Generative AI: text to diagram and wireframe to code.",
+    "mymemory": "📡 PWA 支持：可离线使用。🤼 实时协作：在同一场景中共同绘画。🔒 端到端加密：服务器无法读取您绘制的内容。💾 本地优先：自动保存到浏览器。🔗 可分享链接：导出为只读链接，您可以与他人分享。✨ 生成式人工智能：文本转图表，线框图转代码。",
+    "argos": "QQPWA支持:工作下线. 🤼 实时合作:在同一场景中拉拢. QQ端到端加密:服务器无法读取所绘制的内容. QQ本地第一:自动保存到浏览器. 🔗 可共享链接:导出为只读链接,您可以与他人共享. QQ Generative AI: 文本到图和线框到代码."
+  },
+  {
+    "repo": "ollama/ollama",
+    "from": "en",
+    "to": "zh",
+    "text": "Start building with open models. Access the latest releases locally or in the cloud with complete privacy.",
+    "mymemory": "开始使用开放模型进行构建。在本地或云端访问最新版本，并享有完全的隐私。",
+    "argos": "以开放型号开始建设. 以完全的隐私访问本地或云中的最新发布。"
+  },
+  {
+    "repo": "ollama/ollama",
+    "from": "en",
+    "to": "zh",
+    "text": "The official Ollama Docker image `ollama/ollama` is available on Docker Hub.",
+    "mymemory": "官方Ollama Docker镜像`ollama/ollama`可在Docker Hub上找到。",
+    "argos": "官方的Ollama Docker图像`ollama/ollama'可在Docker枢纽上查阅。"
+  },
+  {
+    "repo": "ollama/ollama",
+    "from": "en",
+    "to": "zh",
+    "text": "You'll be prompted to run a model or connect Ollama to your existing agents or applications such as `Claude Code`, `OpenClaw`, `OpenCode` , `Codex`, `Copilot`, and more.",
+    "mymemory": "系统将提示您运行模型，或将Ollama连接到您现有的代理或应用程序，例如`Claude Code`、`OpenClaw`、`OpenCode`、`Codex`、`Copilot`等。",
+    "argos": "将促使你们运行一个模型或将Ollama与现有的代理人或应用程序连接起来,例如`Claude Code'、`OpenClaw'、`OpenCode'、`Codex'、`Copilot'等。"
+  },
+  {
+    "repo": "ollama/ollama",
+    "from": "en",
+    "to": "zh",
+    "text": "Supported integrations include Claude Code, Codex, Copilot CLI, DeepSeek Harness, Droid, and OpenCode.",
+    "mymemory": "支持的集成包括Claude Code、Codex、Copilot CLI、DeepSeek Harness、Droid和OpenCode。",
+    "argos": "所支持的集成包括克洛德代码,Codex,副驾驶CLI,DeepSeek Harness,Droid,和OpenCode."
+  },
+  {
+    "repo": "ollama/ollama",
+    "from": "en",
+    "to": "zh",
+    "text": "Use OpenClaw to turn Ollama into a personal AI assistant across WhatsApp, Telegram, Slack, Discord, and more:",
+    "mymemory": "使用 OpenClaw 将 Ollama 变为 WhatsApp、Telegram、Slack、Discord 等平台的个人 AI 助手：",
+    "argos": "使用OpenClaw将Ollama变成个人AI助手,"
+  },
+  {
+    "repo": "jesseduffield/lazygit",
+    "from": "en",
+    "to": "zh",
+    "text": "Rant time: You've heard it before, git is powerful, but what good is that power when everything is so damn hard to do? Interactive rebasing requires you to edit a goddamn TODO file in your editor? Are you kidding me? To stage part of a file you need to use a command line program to step through each hunk and if a hunk can't be split down any further but contains code you don't want to stage, you h…",
+    "mymemory": "吐槽时间：你以前也听过，Git很强大，但当一切都那么难做时，这种强大有什么用？交互式变基竟然要求你在编辑器中编辑一个该死的TODO文件？你在开玩笑吗？要暂存文件的一部分，你需要使用命令行程序逐个查看每个区块，如果一个区块无法进一步拆分，但其中包含你不希望暂存的代码，你……",
+    "argos": "兰特时间:你以前听说过,Git是强大的,但当一切如此艰难的时候,这种力量有什么好处? 交互重定位需要您在编辑器中编辑一个该死的 TODO 文件吗 ? 你在开玩笑吗? 要完成文件的一部分,您需要使用命令行程序来跨过每个洪克,如果一个洪克不能被进一步拆分,但包含您不想演的代码,您..."
+  },
+  {
+    "repo": "jesseduffield/lazygit",
+    "from": "en",
+    "to": "zh",
+    "text": "If you're a mere mortal like me and you're tired of hearing how powerful git is when in your daily life it's a powerful pain in your ass, lazygit might be for you.",
+    "mymemory": "如果你像我一样只是个普通人，厌倦了听别人说Git有多么强大，但在日常生活中它却让你头疼不已，那么lazygit可能正适合你。",
+    "argos": "如果你像我一样只是个凡人 你厌倦了听到你每天的生活里 有多厉害的气息"
+  },
+  {
+    "repo": "jesseduffield/lazygit",
+    "from": "en",
+    "to": "zh",
+    "text": "Sponsors Elevator Pitch Table of contents Features Stage hunks or individual lines Interactive Rebase Cherry-pick Bisect Nuke the working tree Amend an old commit Filter Invoke a custom command Worktrees Rebase magic (custom patches) Rebase from marked base commit Undo Commit graph Compare two commits Tutorials Installation Binary Releases Dev container Homebrew MacPorts Void Linux Scoop (Windows)…",
+    "mymemory": "赞助商简短推介目录功能阶段块或单行交互式变基挑选变基二分法清除工作树修改旧提交过滤调用自定义命令工作树变基魔法（自定义补丁）从标记的基准提交变基撤消提交图比较两个提交教程安装二进制版本开发容器Homebrew MacPorts Void Linux Scoop（Windows）……",
+    "argos": "赞助者 Elevator Pitch 目录 主题 阶段 猎克或单行 交互式 重基 樱桃 选取 Bisect Nuke 工作树 修正旧承诺 过滤器 Invoke 定制命令 Worktrees 重基魔法(定制补丁) 从标记的底部重放 Undo Commission 图 比较 2 安装 二进制释放 Dev 容器 Homebrew MacPorts Void Linux Scoop (Windows)..."
+  },
+  {
+    "repo": "jesseduffield/lazygit",
+    "from": "en",
+    "to": "zh",
+    "text": "Press `0` on a changed file to focus its diff in the main view. The selection covers a whole hunk to begin with, so `` stages that hunk and moves on to the next one. When you want only part of a hunk, press `a` for line-by-line selection and `v` to select a range of lines. What you staged shows up in the pane below. Press `` to move between the two panes; `` unstages in the lower one. Press `c` to…",
+    "mymemory": "在已更改的文件上按`0`，即可在主视图中聚焦其差异。一开始，所选内容涵盖整个区块，因此``会将该区块暂存，然后移至下一个区块。如果您只想选择一个区块的一部分，请按`a`逐行选择，按`v`选择一段行。您已暂存的内容会显示在下面的窗格中。按 `` 在两个窗格之间切换；按 `` 可在下方的窗格中取消暂存。按 `c` 可……",
+    "argos": "按 \" 0 \" 在已更改的文件上, 使其主视图中聚焦 。 选择范围包括一个整体的hunk开始, 所以\"阶段,hunk然后转到下一个。 当您只想要部分红线时,请按 \" a \" 进行逐行选择,并按 \" v \" 选择一系列行。 你在下面的窗帘上表演的 按下“ 在两个相框之间移动; ” 在下一个相框中取消相框 。 按`c ' 至..."
+  },
+  {
+    "repo": "jesseduffield/lazygit",
+    "from": "en",
+    "to": "zh",
+    "text": "Press `i` to start an interactive rebase. Then squash (`s`), fixup (`f`), drop (`d`), edit (`e`), move up (`ctrl+k`) or move down (`ctrl+j`) any of the TODO commits, before continuing the rebase by bringing up the rebase options menu with `m` and then selecting `continue`.",
+    "mymemory": "按`i`开始交互式变基。然后，对任何 TODO 提交进行压缩（`s`）、修正（`f`）、丢弃（`d`）、编辑（`e`）、上移（`ctrl+k`）或下移（`ctrl+j`），再使用`m`调出变基选项菜单并选择“继续”，以继续变基。",
+    "argos": "按 \" I \" 键启动交互式再基地。 然后是 \" s \" 、 \" f \" 、 \" d \" 、 \" e \" 、 \" e \" 、 \" ctrl+k \" 或 \" ctrl+j \" ),然后是 \" TODO \" 中任何一项承诺,然后是 \" m \" 的 \" 继续 \" 。"
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy",
+    "from": "en",
+    "to": "zh",
+    "text": "Download AppFlowy Desktop (macOS, Windows, and Linux) Other channels: FlatHub, Snapcraft, Sourceforge Available on App Store: iPhone Play Store: Android 10 or above; ARMv7 is not supported Self-hosting AppFlowy Source",
+    "mymemory": "下载 AppFlowy 桌面版（macOS、Windows 和 Linux）其他渠道：FlatHub、Snapcraft、Sourceforge App Store 上架：iPhone Play Store 上架：Android 10 或更高版本；不支持 ARMv7 自托管 AppFlowy 源代码",
+    "argos": "下載 AppFlowy 桌面 (macOS, Windows, and Linux) 其他頻道: FlatHub, Snapcraft, Sourceforge 在 App Store: iPhone Play Store: Android 10或以上; ARMv7 不支持自宿 AppFlowy source"
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy",
+    "from": "en",
+    "to": "zh",
+    "text": "If you'd like to propose a feature, submit a feature request here If you'd like to report a bug, submit a bug report here",
+    "mymemory": "如果您想提出功能建议，请在此处提交功能请求。如果您想报告漏洞，请在此处提交漏洞报告。",
+    "argos": "如果你想提议一个功能,请在此提交一个功能请求 如果您想要报告错误, 请在此提交错误报告"
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy",
+    "from": "en",
+    "to": "zh",
+    "text": "Please see the changelog for more details about a given release.",
+    "mymemory": "请参阅更新日志，了解有关特定版本的更多详情。",
+    "argos": "请参看更改日志中关于给定发行的更详细信息."
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy",
+    "from": "en",
+    "to": "zh",
+    "text": "Contributions make the open-source community a fantastic place to learn, inspire, and create. Any contributions you make are greatly appreciated. Please look at Contributing to AppFlowy for details.",
+    "mymemory": "贡献让开源社区成为一个学习、启发和创造的绝佳场所。我们非常感谢您的任何贡献。请参阅“为 AppFlowy 做出贡献”了解详情。",
+    "argos": "贡献使开源社区成为学习、激励和创造的好地方。 非常感谢你的贡献。 请查看Appflowy的捐赠详情."
+  },
+  {
+    "repo": "AppFlowy-IO/AppFlowy",
+    "from": "en",
+    "to": "zh",
+    "text": "If your Pull Request is accepted as it fixes a bug, adds functionality, or makes AppFlowy's codebase significantly easier to use or understand, Congratulations! If your administrative and managerial work behind the scenes sustains the community, Congratulations! You are now an official contributor to AppFlowy.",
+    "mymemory": "如果您的拉取请求因修复了漏洞、增加了功能或使 AppFlowy 的代码库显著更易于使用或理解而被接受，那么恭喜您！如果您在幕后的行政和管理工作为社区提供了支持，恭喜您！您现在是 AppFlowy 的正式贡献者。",
+    "argos": "如果你的拉出请求被接受,因为它修补了错误,添加了功能,或者让AppFlowy的代码库明显更容易使用或理解,恭喜! 如果你在幕后的行政与管理工作能维持社会,恭喜! 你现在是AppFlowy的官方贡献者."
+  },
+  {
+    "repo": "Anduin2017/HowToCook",
+    "from": "zh",
+    "to": "en",
+    "text": "最近宅在家做饭，作为程序员，我偶尔在网上找找菜谱和做法。但是这些菜谱往往写法千奇百怪，经常中间莫名出来一些材料。对于习惯了形式语言的程序员来说极其不友好。",
+    "mymemory": "Recently, I've been staying at home and cooking. As a programmer, I occasionally look for recipes and cooking methods online. However, these recipes are often written in strange ways, and some ingredients often appear out of nowhere in the middle. This is extremely unfriendly for programmers who are accustomed to formal languages.",
+    "argos": "Recently, I worked at home to cook, and as a programmer, I occasionally looked online for recipes and practices. However, these recipes are often written in a strange way, and they often come out of the middle with unknown material. It is extremely unfriendly to programmers who are accustomed to the formal language."
+  },
+  {
+    "repo": "Anduin2017/HowToCook",
+    "from": "zh",
+    "to": "en",
+    "text": "所以，我计划自己搜寻菜谱并结合实际做菜的经验，准备用更清晰精准的描述来整理常见菜的做法，以方便程序员在家做饭。",
+    "mymemory": "So, I plan to search for recipes myself and, combining this with my actual cooking experience, prepare to organize the preparation methods of common dishes with clearer and more precise descriptions to make it easier for programmers to cook at home.",
+    "argos": "So I plan to search for my own recipes and to combine the experience with actual cooking with a clearer and more precise description of common foods so that programmers can cook at home."
+  },
+  {
+    "repo": "Anduin2017/HowToCook",
+    "from": "zh",
+    "to": "en",
+    "text": "同样，我希望它是一个由社区驱动和维护的开源项目，使更多人能够一起做一个有趣的仓库。所以非常欢迎大家贡献它~",
+    "mymemory": "Similarly, I hope it will be an open-source project driven and maintained by the community, allowing more people to collaborate on creating an interesting repository. So, everyone is warmly invited to contribute to it~",
+    "argos": "Similarly, I hope it is an open source project driven and maintained by the community, enabling more people to work together on an interesting warehouse. So you're very welcome to contribute it?"
+  },
+  {
+    "repo": "Anduin2017/HowToCook",
+    "from": "zh",
+    "to": "en",
+    "text": "请直接访问 HowToCook 网站浏览菜谱可视化：",
+    "mymemory": "Please visit the HowToCook website directly to view the recipes visually:",
+    "argos": "Please visit the HowToCook website and view the menu visualization:"
+  },
+  {
+    "repo": "Anduin2017/HowToCook",
+    "from": "zh",
+    "to": "en",
+    "text": "如果需要在本地部署菜谱 Web 服务，可以在安装 Docker 后运行下面命令：",
+    "mymemory": "If you need to deploy the Recipe Web Service locally, you can run the following command after installing Docker:",
+    "argos": "If you need to deploy a menu Web service locally, you can run the following command after you install Docker:"
+  },
+  {
+    "repo": "lyswhut/lx-music-desktop",
+    "from": "zh",
+    "to": "en",
+    "text": "软件下载请查看 GitHub Releases。",
+    "mymemory": "For software downloads, please visit GitHub Releases.",
+    "argos": "The software can be downloaded from GitHub Releases."
+  },
+  {
+    "repo": "lyswhut/lx-music-desktop",
+    "from": "zh",
+    "to": "en",
+    "text": "使用常见问题请参阅桌面版常见问题。",
+    "mymemory": "For common issues, please refer to the Desktop FAQs.",
+    "argos": "See frequently asked questions on the desktop for use."
+  },
+  {
+    "repo": "lyswhut/lx-music-desktop",
+    "from": "zh",
+    "to": "en",
+    "text": "目前本项目的原始发布地址只有 GitHub，其他渠道均为第三方转载发布，与本项目无关！",
+    "mymemory": "Currently, the original release address of this project is only GitHub. All other channels are third-party reposts and are not related to this project!",
+    "argos": "The original address for the project is currently only GitHub, and the other channels are reproduced by third parties, not related to the project!"
+  },
+  {
+    "repo": "lyswhut/lx-music-desktop",
+    "from": "zh",
+    "to": "en",
+    "text": "为了提高使用门槛，本软件内的默认设置、UI 操作不以新手友好为目标，所以使用前建议先根据你的喜好浏览调整一遍软件设置，阅读一遍音乐播放列表机制及可用的鼠标、键盘快捷操作。",
+    "mymemory": "In order to raise the bar for use, the default settings and UI operations within this software are not designed to be beginner-friendly. Therefore, before use, it is recommended that you browse and adjust the software settings according to your preferences, read about the music playlist mechanism, and familiarize yourself with the available mouse and keyboard shortcuts.",
+    "argos": "In order to increase the threshold of use, default settings, UI operations in this software are not intended to be proficient, so it is recommended that you adapt the software settings to your preferences, read the music playlist mechanism and the mouse, keyboard and shortcuts available."
+  },
+  {
+    "repo": "lyswhut/lx-music-desktop",
+    "from": "zh",
+    "to": "en",
+    "text": "从 v1.17.0 起支持 Scheme URL，可以使用此功能在浏览器等场景下调用 LX Music，我们开发了一个油猴脚本配套使用。",
+    "mymemory": "Scheme URLs have been supported since v1.17.0. This feature can be used to invoke LX Music in scenarios such as browsers. We have developed a Tampermonkey script to use in conjunction with it.",
+    "argos": "From v1.17.0, Scheme URL is supported and can be used to call LX Music in a view like a browser. We developed an oil monkey script."
+  },
+  {
+    "repo": "ruanyf/weekly",
+    "from": "zh",
+    "to": "en",
+    "text": "记录每周值得分享的科技内容，周五发布。",
+    "mymemory": "Record tech content worth sharing each week and publish it on Fridays.",
+    "argos": "Records of the scientific content worth sharing every week are published on Friday."
+  },
+  {
+    "repo": "ruanyf/weekly",
+    "from": "zh",
+    "to": "en",
+    "text": "欢迎投稿文章/软件/资源，请提交 issue 。",
+    "mymemory": "Contributions of articles/software/resources are welcome. Please submit an issue.",
+    "argos": "Input articles/software/resources are welcome and should be submitted to issue."
+  },
+  {
+    "repo": "ruanyf/weekly",
+    "from": "zh",
+    "to": "en",
+    "text": "第 423 期：密码学发生了什么事 第 422 期：Anthropic 员工怎么看待 AI",
+    "mymemory": "Issue 423: What's Happening in Cryptography? Issue 422: What Do Anthropic Employees Think About AI?",
+    "argos": "Issue 423: What happened to cryptography 422: What does Anthropic staff think of AI?"
+  },
+  {
+    "repo": "ruanyf/weekly",
+    "from": "zh",
+    "to": "en",
+    "text": "第 421 期：AI 的疯狂造富 第 420 期：最分心的一年 第 419 期：机房来了，写字楼走了 第 418 期：如果科技停止在21世纪初",
+    "mymemory": "Issue 421: AI's Frenzied Wealth Creation Issue 420: The Most Distracting Year Issue 419: Data Centers Are In, Office Buildings Are Out Issue 418: If Technology Had Stopped in the Early 21st Century",
+    "argos": "No. 421: The madness of AI No. 420: The most distracted year No. 419: The room, the writing building is gone No. 418: If technology stops at the beginning of the 21st century"
+  },
+  {
+    "repo": "ruanyf/weekly",
+    "from": "zh",
+    "to": "en",
+    "text": "第 417 期：不要让 AI 代表你 第 416 期：编程已经面目全非 第 415 期：3D 版《看不见的城市》 第 414 期：Jev 决策模型有什么用",
+    "mymemory": "Issue 417: Don't Let AI Represent You Issue 416: Programming Has Changed Beyond Recognition Issue 415: The 3D Version of \"Invisible Cities\" Issue 414: What Is the Jev Decision Model Used For?",
+    "argos": "No. 417: Don't let AI represent you No. 416: programming is out of context No. 415: 3D Edition of The Invisible Cities No. 414: What's Jev's Decision Model do?"
+  }
+]

@@ -1,0 +1,55 @@
+// Where the daily job saves repos: Firestore, or a local JSON file in dry-run mode.
+//
+// Credentials, in this order:
+//   FIREBASE_SERVICE_ACCOUNT   the key file's JSON text (GitHub Actions secret)
+//   service-account.json       the key file in the project folder (local runs)
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+
+const KEY_FILE = new URL('../service-account.json', import.meta.url);
+const DRY_FILE = new URL('../scripts/out/pool.json', import.meta.url);
+
+export async function openStore({ dry }) {
+  return dry ? openDryStore() : openFirestore();
+}
+
+async function openFirestore() {
+  const { initializeApp, cert } = await import('firebase-admin/app');
+  const { getFirestore, FieldValue } = await import('firebase-admin/firestore');
+  let key;
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) key = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  else if (existsSync(KEY_FILE)) key = JSON.parse(await readFile(KEY_FILE, 'utf8'));
+  else throw new Error('No Firebase key: put service-account.json in the project folder, or run with --dry');
+  const db = getFirestore(initializeApp({ credential: cert(key) }));
+  const repos = db.collection('repos');
+
+  return {
+    name: `Firestore (${key.project_id})`,
+    /** Which of these ids are already in the pool. */
+    async existing(ids) {
+      const found = new Set();
+      for (let i = 0; i < ids.length; i += 100) {
+        const snaps = await db.getAll(...ids.slice(i, i + 100).map(id => repos.doc(id)), { fieldMask: ['name'] });
+        snaps.forEach(s => s.exists && found.add(s.id));
+      }
+      return found;
+    },
+    async save(id, doc) {
+      await repos.doc(id).set({ ...doc, fetchedAt: FieldValue.serverTimestamp() });
+    },
+    async close() {},
+  };
+}
+
+async function openDryStore() {
+  const pool = existsSync(DRY_FILE) ? JSON.parse(await readFile(DRY_FILE, 'utf8')) : {};
+  return {
+    name: 'dry run → scripts/out/pool.json',
+    async existing(ids) { return new Set(ids.filter(id => pool[id])); },
+    async save(id, doc) { pool[id] = { ...doc, fetchedAt: new Date().toISOString() }; },
+    async close() {
+      await mkdir(new URL('.', DRY_FILE), { recursive: true });
+      await writeFile(DRY_FILE, JSON.stringify(pool, null, 2));
+    },
+  };
+}

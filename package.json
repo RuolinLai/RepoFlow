@@ -1,0 +1,14 @@
+{
+  "name": "repoflow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "try-extract": "node --env-file-if-exists=.env scripts/try-extract.mjs",
+    "daily": "node --env-file-if-exists=.env jobs/daily.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.0",
+    "firebase-admin": "^14.6.0"
+  }
+}
