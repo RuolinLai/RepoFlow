@@ -7,3 +7,6 @@ dist/
 
 # Firebase CLI deploy cache
 .firebase/
+
+# Design notes stay local
+DESIGN.md
