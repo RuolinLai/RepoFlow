@@ -16,20 +16,34 @@ export class QuotaError extends Error {}
  * @param {{ email?: string }} [opts]
  * @returns {Promise<string>}
  */
+let emailRejected = false; // set once MyMemory refuses the email, so we stop sending it
+
+/** True if MyMemory refused the email and requests now go without it (lower daily limit). */
+export const emailWasRejected = () => emailRejected;
+
 export async function translate(text, from, to, { email } = {}) {
   if (from === to || !text.trim()) return text;
+  email = (email || '').trim();
   const parts = splitForLimit(text, MAX_CHARS);
   const out = [];
   for (const part of parts) {
-    const params = new URLSearchParams({ q: part, langpair: `${CODES[from]}|${CODES[to]}` });
-    if (email) params.set('de', email);
-    const res = await fetch(`https://api.mymemory.translated.net/get?${params}`, { signal: AbortSignal.timeout(15000) });
-    const data = await res.json();
+    let data = await request(part, from, to, emailRejected ? '' : email);
+    if (data.responseStatus === 403 && /EMAIL/i.test(data.responseDetails || '') && email && !emailRejected) {
+      emailRejected = true; // a bad email must not stop all translation: retry without it
+      data = await request(part, from, to, '');
+    }
     if (data.responseStatus === 429 || /QUOTA|LIMIT/i.test(data.responseDetails || '')) throw new QuotaError(data.responseDetails);
     if (data.responseStatus !== 200) throw new Error(`MyMemory: ${data.responseStatus} ${data.responseDetails}`);
     out.push(data.responseData.translatedText);
   }
   return out.join(to === 'zh' ? '' : ' ');
+}
+
+async function request(q, from, to, email) {
+  const params = new URLSearchParams({ q, langpair: `${CODES[from]}|${CODES[to]}` });
+  if (email) params.set('de', email);
+  const res = await fetch(`https://api.mymemory.translated.net/get?${params}`, { signal: AbortSignal.timeout(15000) });
+  return res.json();
 }
 
 /** Split on sentence ends so each piece is under the limit. */

@@ -8,7 +8,7 @@
   Env (.env locally, secrets in GitHub Actions): GITHUB_TOKEN, MYMEMORY_EMAIL, FIREBASE_SERVICE_ACCOUNT
 */
 import { extractSummary, extractImages, chooseCover, buildToc, probeImage } from '../src/extract/index.js';
-import { translate, QuotaError } from '../src/translate/mymemory.js';
+import { translate, QuotaError, emailWasRejected } from '../src/translate/mymemory.js';
 import * as gh from './github.js';
 import { rejectRepo, rejectOwner, rejectContent, capPerOwner, repoId } from './filters.js';
 import { openStore } from './store.js';
@@ -45,17 +45,22 @@ let translatedChars = 0;
 async function translateSummary(summary) {
   const out = { original: summary.text, lang: summary.lang, zh: null, en: null };
   if (summary.lang === 'zh' || summary.lang === 'en') out[summary.lang] = summary.text;
-  else return out; // other languages: show the original
-  const target = summary.lang === 'zh' ? 'en' : 'zh';
-  if (translateOff) return out;
+  return fillTranslation(out); // other languages: no translation, the original is shown
+}
+
+/** Fill the missing language of a stored summary { original, lang, zh, en }. Returns true if it changed. */
+async function fillTranslation(s) {
+  if ((s.lang !== 'zh' && s.lang !== 'en') || translateOff) return s;
+  const target = s.lang === 'zh' ? 'en' : 'zh';
+  if (s[target]) return s;
   try {
-    out[target] = await translate(summary.text, summary.lang, target, { email: EMAIL });
-    translatedChars += summary.text.length;
+    s[target] = await translate(s.original, s.lang, target, { email: EMAIL });
+    translatedChars += s.original.length;
   } catch (e) {
     if (e instanceof QuotaError) { translateOff = true; log('  ! MyMemory daily quota used up, the rest stay untranslated'); }
     else log(`  ! translate failed: ${e.message}`);
   }
-  return out;
+  return s;
 }
 
 async function processRepo({ repo, source }) {
@@ -137,7 +142,22 @@ for (const c of list) {
     reject(c, `error: ${e.message.slice(0, 80)}`);
   }
 }
+
+// ---------- 4. Retry translations that failed on earlier days ----------
+let backfilled = 0;
+for (const { id, summary } of await store.untranslated(100)) {
+  if (translateOff) break;
+  const target = summary.lang === 'zh' ? 'en' : 'zh';
+  await fillTranslation(summary);
+  if (summary[target]) { await store.updateSummary(id, summary); backfilled++; }
+}
+if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
 await store.close();
 
 log(`\nSaved ${saved.trending} trending + ${saved.rising} rising · GitHub API calls ${gh.callsMade} · translated ${translatedChars} chars`);
 log('Rejected:', rejected);
+if (emailWasRejected()) {
+  log('\n!! MyMemory rejected MYMEMORY_EMAIL ("INVALID EMAIL"), so translation ran at the lower no-email limit.');
+  log('!! Check the secret: exactly the address, no spaces, quotes or line breaks.');
+  process.exitCode = 1; // a red run in the Actions tab, so this gets noticed
+}

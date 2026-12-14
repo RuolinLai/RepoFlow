@@ -10,6 +10,8 @@ const MAX_PROBES = 8;    // network requests per repo
 
 const GOOD_WORDS = /screen[-_ ]?shot|screenshot|screen|demo|preview|showcase|example|snapshot|overview|usage|interface|\bui\b|\bapp\b|gameplay|in[-_ ]?action|截图|演示|预览|效果/i;
 const BAD_WORDS = /logo|icon|banner|header|title|brand|wordmark|avatar|favicon|emblem|mascot|social[-_ ]?preview|og[-_ ]?image/i;
+// Charts and diagrams mean nothing to a non-developer at card size.
+const CHART_WORDS = /chart|benchmark|(?<!photo)graph|plot|diagram|architecture|comparison|perf(ormance)?[-_]|metrics|stats|flow[-_]?chart|性能|对比|架构/i;
 const NEVER = /qr[-_ ]?code|qr\b|qq[-_ ]?group|qqgroup|wechat|weixin|alipay|donat|sponsor|二维码|赞赏|微信|支付宝|群/i;
 
 /** The words a candidate is judged by: its file name and alt text. */
@@ -26,6 +28,7 @@ export function nameScore(c) {
   let s = 0;
   if (GOOD_WORDS.test(w)) s += 3;
   if (BAD_WORDS.test(w)) s -= 3;
+  if (CHART_WORDS.test(w)) s -= 4;
   if (/\.gif(\?|$)/i.test(c.url)) s += 1;  // animated demos
   if (c.index < 3) s += 1;                 // the cover is usually near the top
   if (c.declaredWidth != null && c.declaredWidth < 200) s -= 4; // shown small on purpose: an icon

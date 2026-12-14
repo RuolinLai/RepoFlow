@@ -22,7 +22,7 @@ const NOT_PROSE_START = [
 ];
 
 // Sentences that are notices about the repo rather than a description of it.
-const NOTICE = /\b(sponsor(ed|s)?|star (this|the|us)|give (us|it) a star|translations?:|read this in|this readme|work in progress|wip|deprecated|no longer maintained|you are looking at|(now )?inactive|end of life|no longer (receives|supported)|archived|has moved|moved to|looking for maintainers|we('| a)re hiring|join our (discord|slack)|table of contents|copyright|all rights reserved|licensed under|disclaimer|before you (download|install|use|start))\b|\b(important|note|warning|caution|attention):|⚠|🚧|©|赞助|求 ?star|点个 ?star|目录|版权所有|免责声明|注意：|警告：|交流群|加群|[qQ]{2}群|购买/i;
+const NOTICE = /\b(sponsor(ed|s)?|star (this|the|us)|give (us|it) a star|translations?:|read this in|this readme|work in progress|wip|deprecated|no longer maintained|you are looking at|(now )?inactive|end of life|no longer (receives|supported)|archived|has moved|moved to|looking for maintainers|we('| a)re hiring|join our (discord|slack)|table of contents|copyright|all rights reserved|licensed under|disclaimer|before you (download|install|use|start))\b|\b(important|note|warning|caution|attention):|⚠|🚧|©|赞助|求 ?star|点个 ?star|目录|版权所有|免责声明|声明[:：]|性质声明|注意：|警告：|交流群|加群|[qQ]{2}群|购买/i;
 
 // Sections whose text is about installing or using the project, not what it is.
 const HOW_TO_SECTION = /^(install(ation|ing)?|setup|set up|getting started|get started|quick ?start|usage|how to (use|install|run)|build(ing)?|requirements|prerequisites|configuration|development|contributing|license|faq|安装|使用(方法|说明)?|快速(开始|上手)|部署|编译|构建|配置|开发|贡献|许可(证)?|常见问题)\b/i;

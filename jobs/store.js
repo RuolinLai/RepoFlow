@@ -37,6 +37,17 @@ async function openFirestore() {
     async save(id, doc) {
       await repos.doc(id).set({ ...doc, fetchedAt: FieldValue.serverTimestamp() });
     },
+    /** Repos whose summary is English or Chinese but the other language is still missing. */
+    async untranslated(max) {
+      const [en, zh] = await Promise.all([
+        repos.where('summary.lang', '==', 'en').where('summary.zh', '==', null).limit(max).get(),
+        repos.where('summary.lang', '==', 'zh').where('summary.en', '==', null).limit(max).get(),
+      ]);
+      return [...en.docs, ...zh.docs].slice(0, max).map(d => ({ id: d.id, summary: d.get('summary') }));
+    },
+    async updateSummary(id, summary) {
+      await repos.doc(id).update({ summary });
+    },
     async close() {},
   };
 }
@@ -47,6 +58,13 @@ async function openDryStore() {
     name: 'dry run → scripts/out/pool.json',
     async existing(ids) { return new Set(ids.filter(id => pool[id])); },
     async save(id, doc) { pool[id] = { ...doc, fetchedAt: new Date().toISOString() }; },
+    async untranslated(max) {
+      return Object.entries(pool)
+        .filter(([, d]) => (d.summary.lang === 'en' && !d.summary.zh) || (d.summary.lang === 'zh' && !d.summary.en))
+        .slice(0, max)
+        .map(([id, d]) => ({ id, summary: d.summary }));
+    },
+    async updateSummary(id, summary) { pool[id].summary = summary; },
     async close() {
       await mkdir(new URL('.', DRY_FILE), { recursive: true });
       await writeFile(DRY_FILE, JSON.stringify(pool, null, 2));

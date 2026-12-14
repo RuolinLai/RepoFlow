@@ -1,0 +1,119 @@
+:root {
+  --bg: #f5f4f0;
+  --card: #ffffff;
+  --text: #1d1d1b;
+  --muted: #6e6d68;
+  --line: #e6e4de;
+  --accent: #2f6fed;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgb(20 20 10 / .06), 0 2px 8px rgb(20 20 10 / .04);
+  --shadow-hover: 0 4px 10px rgb(20 20 10 / .08), 0 12px 28px rgb(20 20 10 / .10);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; }
+
+/* ---------- header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 14px clamp(16px, 4vw, 48px);
+  background: rgb(245 244 240 / .85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+.logo { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.tagline { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lang-switch {
+  flex: none; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+.lang-switch:hover { border-color: #c9c6bd; }
+
+/* ---------- feed ---------- */
+.feed { max-width: 1680px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 48px; }
+.grid { position: relative; }
+#sentinel { height: 1px; }
+.status { text-align: center; color: var(--muted); font-size: 14px; min-height: 1.5em; }
+
+/* ---------- card ---------- */
+.card {
+  position: absolute; top: 0; left: 0;
+  display: block; overflow: hidden;
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  color: inherit; text-decoration: none;
+  opacity: 0;
+  transition: box-shadow .2s, opacity .3s;
+}
+.card.placed { opacity: 1; transition: box-shadow .2s, opacity .3s, transform .35s cubic-bezier(.2, .8, .2, 1); }
+.card:hover { box-shadow: var(--shadow-hover); }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.cover { position: relative; background: #ebe9e3; }
+.cover img { display: block; width: 100%; object-fit: cover; }
+
+.hover-stats {
+  position: absolute; left: 10px; bottom: 10px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgb(0 0 0 / .62); color: #fff; font-size: 12px; font-weight: 500;
+  opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s;
+  pointer-events: none;
+}
+.card:hover .hover-stats { opacity: 1; transform: none; }
+
+.card-body { padding: 12px 14px 14px; }
+.card-body h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.35; word-break: break-word; }
+.card-body p {
+  margin: 0; color: #4a4945; font-size: 13.5px; line-height: 1.6;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}
+.badge {
+  display: inline-block; margin-top: 10px; padding: 2px 8px; border-radius: 6px;
+  background: #e8f0ff; color: #2456c4; font-size: 12px;
+}
+
+/* ---------- template cover ---------- */
+.template-cover {
+  --ink: #fff;
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+  padding: 18px;
+  color: var(--ink);
+  isolation: isolate;
+}
+/* The colored background is its own layer so the hue shift does not touch the text. */
+.template-cover::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(circle at 85% 15%, rgb(255 255 255 / .22), transparent 45%),
+    linear-gradient(var(--angle), color-mix(in srgb, var(--c) 78%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+  filter: hue-rotate(var(--hue, 0deg));
+}
+.template-cover::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .16; }
+.template-cover.pattern-dots::after {
+  background-image: radial-gradient(var(--ink) 1.2px, transparent 1.6px);
+  background-size: 14px 14px;
+}
+.template-cover.pattern-lines::after {
+  background-image: repeating-linear-gradient(-45deg, var(--ink) 0 1px, transparent 1px 11px);
+}
+.template-cover.dark-text { --ink: #1d1d1b; }
+.template-cover .monogram {
+  position: absolute; right: -0.08em; top: -0.18em;
+  font-size: 9rem; font-weight: 900; line-height: 1;
+  color: var(--ink); opacity: .14; pointer-events: none;
+}
+.template-cover .name {
+  position: relative; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15;
+  word-break: break-word;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.template-cover .meta { position: relative; font-size: 12px; opacity: .8; }
+
+/* ---------- footer ---------- */
+.foot { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 32px; }

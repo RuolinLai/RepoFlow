@@ -53,6 +53,14 @@ test('rejects small, banner-shaped, QR and unmeasurable images', async () => {
   assert.equal(await chooseCover(imgs, async url => sizes[url]), null);
 });
 
+test('benchmark charts lose to screenshots and alone get the template', async () => {
+  const sizes = { [RAW + 'benchmark-chart.png']: { w: 1600, h: 1000 }, [RAW + 'app.png']: { w: 900, h: 600 } };
+  const both = extractImages('![](benchmark-chart.png)\n![](app.png)', ctx);
+  assert.equal((await chooseCover(both, async url => sizes[url])).url, RAW + 'app.png');
+  const chartOnly = extractImages('![Performance comparison](perf-results.png)', ctx);
+  assert.equal(await chooseCover(chartOnly, async () => ({ w: 1600, h: 1000 })), null);
+});
+
 test('a lone logo gets the template cover', async () => {
   const imgs = extractImages('<img src="brand-logo.png" width="400">', ctx);
   assert.equal(await chooseCover(imgs, async () => ({ w: 400, h: 400 })), null);

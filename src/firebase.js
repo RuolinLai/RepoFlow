@@ -1,9 +1,9 @@
 // Firebase setup for the website.
 // This config is public by design: it only says which project to talk to.
 // What users can read and write is controlled by the Firestore security rules.
+// Auth (sign-in) is added in phase 6.
 import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyB9LW48nTJI8w7awEFKuUTAElkY3xNXSpU',
@@ -16,4 +16,3 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const auth = getAuth(app);
