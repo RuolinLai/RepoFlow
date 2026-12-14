@@ -1,7 +1,8 @@
 // What this reader has opened and seen, kept in the browser (localStorage), so the
 // home feed can follow their interests even before they sign in.
 //   opened: detail pages they opened → interest signal, and the profile's History tab
-//   seen:   cards fully on screen for over a second → shown after unseen ones for a week
+//   seen:   cards at least half on screen for over half a second → shown after
+//           unseen ones for a month, the ones seen longest ago first
 // Signed in, an opened page is also kept on the account, users/{uid}/history/{repoId}
 // { openedAt }, so the History tab follows them to other browsers.
 import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
@@ -12,7 +13,7 @@ const OPENED = 'repoflow.opened';
 const SEEN = 'repoflow.seen';
 const MAX_OPENED = 200;
 const MAX_SEEN = 5000;
-const SEEN_DAYS = 7;
+const SEEN_DAYS = 30;
 const DAY = 864e5;
 
 function read(key, fallback) {
@@ -60,14 +61,22 @@ export async function historyIds(user) {
   return [...latest].sort((a, b) => b[1] - a[1]).slice(0, MAX_OPENED).map(([id]) => id);
 }
 
-/** Ids seen in the last week. */
-export function seenIds(now = Date.now()) {
-  const seen = read(SEEN, {});
-  return new Set(Object.keys(seen).filter(id => now - seen[id] < SEEN_DAYS * DAY));
-}
-
 // Seen marks come in bursts while scrolling: collect them and write once.
 let pending = new Map();
+
+/**
+ * Repos shown to this reader in the last month, with when: seen cards,
+ * marks not written yet, and opened detail pages (those were seen too).
+ * @returns {Map<string, number>} id → time
+ */
+export function seenTimes(now = Date.now()) {
+  const out = new Map();
+  const add = (id, at) => { if (now - at < SEEN_DAYS * DAY && at > (out.get(id) ?? -1)) out.set(id, at); };
+  for (const [id, at] of Object.entries(read(SEEN, {}))) add(id, at);
+  for (const [id, at] of pending) add(id, at);
+  for (const [id, at] of openedHere()) add(id, at || now - DAY); // old bare ids: as if yesterday
+  return out;
+}
 let timer = null;
 export function markSeen(id) {
   pending.set(id, Date.now());

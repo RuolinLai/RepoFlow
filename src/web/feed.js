@@ -6,7 +6,7 @@ import { collection, query, orderBy, limit, startAfter, getDocs, where, document
 import { db } from '../firebase.js';
 import { inCategory } from './categories.js';
 import { rankFeed, interestProfile, SIGNAL } from '../rank/mix.js';
-import { openedIds, seenIds } from './history.js';
+import { openedIds, seenTimes } from './history.js';
 import { knownUser } from './auth.js';
 import { reactedIds, KINDS } from './reactions.js';
 
@@ -62,7 +62,7 @@ export function createFeed(category = null, level = null) {
     const byId = new Map(entries.map(e => [e.id, e]));
     order = rankFeed(inChannel, {
       profile: interestProfile(await signals(), byId),
-      seen: new Set([...seenIds(), ...openedIds()]), // opened ones were seen too
+      seen: seenTimes(),
       seed: Math.floor(Math.random() * 2 ** 31), // a fresh mix on every visit
     });
   }

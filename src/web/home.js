@@ -20,24 +20,25 @@ export function createHome() {
   const relayout = masonryGrid(grid);
 
   // ---------- seen cards ----------
-  // A card fully on screen for over a second counts as seen: the
-  // next visit shows it after the ones not seen yet.
+  // A card at least half on screen for over half a second counts as seen, so
+  // cards scrolled past quickly count too: the next visit shows them after the
+  // ones not seen yet.
   const timers = new Map();
   const seenObserver = new IntersectionObserver(entries => {
     for (const e of entries) {
       const card = e.target;
-      if (e.isIntersecting && !view.hidden) {
+      if (e.isIntersecting && e.intersectionRatio >= 0.5 && !view.hidden) {
         if (!timers.has(card)) timers.set(card, setTimeout(() => {
           timers.delete(card);
           seenObserver.unobserve(card);
           markSeen(card.dataset.id);
-        }, 1000));
+        }, 500));
       } else {
         clearTimeout(timers.get(card));
         timers.delete(card);
       }
     }
-  }, { threshold: 1 });
+  }, { threshold: 0.5 });
 
   // ---------- filter menu (right of the search bar) ----------
   // The channel and the "how hard to start" filter, in one menu.

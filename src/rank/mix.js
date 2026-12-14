@@ -5,8 +5,9 @@
 //   20% hot       highest expected score (src/rank/score.js)
 //   20% explore   random, rising projects twice as likely
 //
-// Repos this reader has already seen go after all the unseen ones, so the feed
-// does not run dry; it only ends when every repo in the pool has been shown.
+// Repos this reader has already seen go after all the unseen ones, the ones seen
+// longest ago first, so the feed does not run dry; it only ends when every repo
+// in the pool has been shown.
 
 export const MIX = { interest: 6, hot: 2, explore: 2 };
 
@@ -94,10 +95,11 @@ export function weightedMerge(buckets) {
 /**
  * The order to show repos in.
  * @param {{ id: string, score: number, source?: string, topics?: string[], lang?: string }[]} entries
- * @param {{ profile?: ReturnType<typeof interestProfile>, seen?: Set<string>, seed?: number, mix?: typeof MIX }} [o]
+ * @param {{ profile?: ReturnType<typeof interestProfile>, seen?: Map<string, number>|Set<string>, seed?: number, mix?: typeof MIX }} [o]
+ *   seen: ids already shown, with when (a Set: all at the same time)
  * @returns {string[]} ids
  */
-export function rankFeed(entries, { profile = null, seen = new Set(), seed = 1, mix = MIX } = {}) {
+export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, mix = MIX } = {}) {
   const random = seededRandom(seed);
   // Random keys drawn once, before splitting, so seen and unseen use the same draw.
   // Weighted random order (Efraimidis–Spirakis): key = u^(1/w), larger first.
@@ -115,5 +117,8 @@ export function rankFeed(entries, { profile = null, seen = new Set(), seed = 1, 
       { items: byKey(list.map(e => [e.id, exploreKey.get(e.id)])), weight: mix.explore },
     ]);
   };
-  return [...order(entries.filter(e => !seen.has(e.id))), ...order(entries.filter(e => seen.has(e.id)))];
+  const seenAt = id => (seen instanceof Map ? seen.get(id) : 0);
+  // Seen ones: longest ago first; the same time keeps the mix order (sort is stable).
+  const again = order(entries.filter(e => seen.has(e.id))).sort((a, b) => seenAt(a) - seenAt(b));
+  return [...order(entries.filter(e => !seen.has(e.id))), ...again];
 }

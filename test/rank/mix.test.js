@@ -60,6 +60,12 @@ test('rankFeed shows every repo once, unseen before seen', () => {
   assert.deepEqual(order.slice(-2).sort(), ['r28', 'r29']);
 });
 
+test('rankFeed brings back the repos seen longest ago first', () => {
+  const entries = Array.from({ length: 30 }, (_, i) => e(`r${i}`, { score: i }));
+  const seen = new Map([['r29', 300], ['r5', 100], ['r12', 200]]);
+  assert.deepEqual(rankFeed(entries, { seen, seed: 7 }).slice(-3), ['r5', 'r12', 'r29']);
+});
+
 test('rankFeed puts the reader\'s interests first, and keeps some hot and random ones', () => {
   const entries = [
     ...Array.from({ length: 50 }, (_, i) => e(`cli${i}`, { topics: ['cli'], score: 0.1 })),
