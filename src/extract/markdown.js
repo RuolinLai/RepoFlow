@@ -40,20 +40,8 @@ export function toPlainText(s) {
     .trim();
 }
 
-const CJK = /[㐀-鿿豈-﫿]/g;
-const KANA = /[぀-ヿ]/g;
-
-/** Rough language guess: 'zh', 'ja', 'en' or 'other'. Good enough to decide whether to translate. */
-export function detectLang(text) {
-  const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, '');
-  if (!letters.length) return 'other';
-  const kana = (text.match(KANA) || []).length;
-  const cjk = (text.match(CJK) || []).length;
-  if (kana / letters.length > 0.1) return 'ja';
-  if (cjk / letters.length > 0.3) return 'zh';
-  const latin = (letters.match(/[a-z]/gi) || []).length;
-  return latin / letters.length > 0.7 ? 'en' : 'other';
-}
+// Language detection lives in language.js; re-exported here for older imports.
+export { detectLang } from './language.js';
 
 /** Heading anchor id, close to GitHub's: lowercase, punctuation removed, spaces to dashes. */
 export function slugify(text) {
@@ -62,4 +50,19 @@ export function slugify(text) {
     .replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '')
     .trim()
     .replace(/\s/g, '-');
+}
+
+/**
+ * Anchor ids for every heading of a page, in order, numbered on repeats the
+ * way GitHub does (install, install-1, ...). The count runs over all headings,
+ * including ones a table of contents leaves out, so README links still match.
+ */
+export function headingIds(texts) {
+  const used = new Map();
+  return texts.map(text => {
+    const base = slugify(text) || 'section';
+    const n = used.get(base) || 0;
+    used.set(base, n + 1);
+    return n ? `${base}-${n}` : base;
+  });
 }

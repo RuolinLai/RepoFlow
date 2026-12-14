@@ -5,6 +5,7 @@
 //   service-account.json       the key file in the project folder (local runs)
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { TRANSLATABLE } from '../src/extract/language.js';
 
 const KEY_FILE = new URL('../service-account.json', import.meta.url);
 const DRY_FILE = new URL('../scripts/out/pool.json', import.meta.url);
@@ -37,13 +38,15 @@ async function openFirestore() {
     async save(id, doc) {
       await repos.doc(id).set({ ...doc, fetchedAt: FieldValue.serverTimestamp() });
     },
-    /** Repos whose summary is English or Chinese but the other language is still missing. */
+    /** Repos whose summary could be translated but is still missing Chinese or English. */
     async untranslated(max) {
-      const [en, zh] = await Promise.all([
-        repos.where('summary.lang', '==', 'en').where('summary.zh', '==', null).limit(max).get(),
-        repos.where('summary.lang', '==', 'zh').where('summary.en', '==', null).limit(max).get(),
+      const [noZh, noEn] = await Promise.all([
+        repos.where('summary.zh', '==', null).limit(max).get(),
+        repos.where('summary.en', '==', null).limit(max).get(),
       ]);
-      return [...en.docs, ...zh.docs].slice(0, max).map(d => ({ id: d.id, summary: d.get('summary') }));
+      const seen = new Set();
+      const docs = [...noZh.docs, ...noEn.docs].filter(d => !seen.has(d.id) && seen.add(d.id) && TRANSLATABLE.has(d.get('summary.lang')));
+      return docs.slice(0, max).map(d => ({ id: d.id, summary: d.get('summary') }));
     },
     async updateSummary(id, summary) {
       await repos.doc(id).update({ summary });
@@ -60,7 +63,7 @@ async function openDryStore() {
     async save(id, doc) { pool[id] = { ...doc, fetchedAt: new Date().toISOString() }; },
     async untranslated(max) {
       return Object.entries(pool)
-        .filter(([, d]) => (d.summary.lang === 'en' && !d.summary.zh) || (d.summary.lang === 'zh' && !d.summary.en))
+        .filter(([, d]) => TRANSLATABLE.has(d.summary.lang) && (!d.summary.zh || !d.summary.en))
         .slice(0, max)
         .map(([id, d]) => ({ id, summary: d.summary }));
     },

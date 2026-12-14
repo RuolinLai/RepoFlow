@@ -21,6 +21,17 @@ function words(c) {
   return `${name} ${c.alt || ''}`;
 }
 
+/**
+ * Whether an image belongs in the reader's gallery (DESIGN.md 2.2). Looser than
+ * the cover rules: charts and diagrams are fine to look at on the detail page,
+ * but logos, QR codes and small icons are not pictures of the project.
+ */
+export function isGalleryImage(c) {
+  const w = words(c);
+  if (NEVER.test(w) || BAD_WORDS.test(w)) return false;
+  return !(c.declaredWidth != null && c.declaredWidth < MIN_WIDTH);
+}
+
 /** Score from the name and position only, used to decide which images to measure first. */
 export function nameScore(c) {
   const w = words(c);

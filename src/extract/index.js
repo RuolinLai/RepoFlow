@@ -2,11 +2,12 @@
 // Used by the daily GitHub Actions job and by the website for search results.
 
 export { extractSummary } from './summary.js';
-export { extractImages, resolveUrl } from './images.js';
-export { chooseCover, coverScore, nameScore } from './cover.js';
+export { extractImages, resolveUrl, isBadge } from './images.js';
+export { chooseCover, coverScore, nameScore, isGalleryImage } from './cover.js';
 export { imageSize, probeImage } from './image-size.js';
 export { buildToc } from './toc.js';
-export { detectLang, slugify } from './markdown.js';
+export { slugify, headingIds } from './markdown.js';
+export { detectLang, TRANSLATABLE } from './language.js';
 
 import { extractSummary } from './summary.js';
 import { extractImages } from './images.js';

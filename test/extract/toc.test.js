@@ -37,3 +37,9 @@ test('Chinese headings and html headings', () => {
 test('a list followed by --- is not a heading', () => {
   assert.deepEqual(buildToc('- item\n---\n## Real'), [{ level: 1, text: 'Real', id: 'real' }]);
 });
+
+test('ids count every heading, like GitHub, even ones the list hides', () => {
+  // The h4 is too deep for the list, but GitHub still counts it: the h2 is install-1.
+  const md = '## Setup\n#### Install\n## Install';
+  assert.deepEqual(buildToc(md).map(i => i.id), ['setup', 'install-1']);
+});

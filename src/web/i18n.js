@@ -1,5 +1,4 @@
-// Interface and content language (DESIGN.md 2.5). Phase 3 needs only the
-// switch and a few strings; phase 5 fills in the rest.
+// Interface and content language (DESIGN.md 2.5).
 
 const STRINGS = {
   zh: {
@@ -10,6 +9,37 @@ const STRINGS = {
     downloadable: '可直接下载',
     dataFrom: '数据来自 GitHub',
     switchTo: 'EN',
+    // detail page
+    back: '← 返回',
+    openGithub: '在 GitHub 上打开',
+    download: '下载',
+    contents: '目录',
+    updated: '{time}更新',
+    pictures: '图片',
+    notFound: '这个项目还不在 RepoFlow 里。',
+    readmeError: 'README 加载失败，可以到 GitHub 上查看。',
+    noReadme: '这个项目没有 README。',
+    code: '代码',
+    lines: '{n} 行',
+    copy: '复制',
+    copied: '已复制',
+    close: '关闭',
+    prev: '上一张',
+    next: '下一张',
+    // translation
+    showOriginal: '查看原文',
+    showTranslation: '查看译文',
+    translating: '正在翻译… {done}/{total}',
+    byCache: '译文',
+    byChrome: '已用 Chrome 内置翻译',
+    byMyMemory: '已用 MyMemory 翻译',
+    chromeOffer: '这篇 README 是{lang}。用 Chrome 内置翻译翻成中文？第一次需要下载语言包。',
+    chromeButton: '翻译',
+    downloadingPack: '正在下载语言包… {p}%',
+    partial: '只翻译了前面一部分，后面是原文。可以在页面上点右键，选“翻译成中文”。',
+    noTranslator: '这篇 README 是{lang}。这个浏览器不能自动翻译，可以在页面上点右键，选“翻译成中文”。',
+    translateFailed: '翻译失败，下面是原文。可以在页面上点右键，选“翻译成中文”。',
+    platforms: { windows: 'Windows', mac: 'macOS', android: 'Android', linux: 'Linux' },
   },
   en: {
     tagline: 'Discover fun and useful open-source projects, one scroll at a time',
@@ -19,6 +49,37 @@ const STRINGS = {
     downloadable: 'Download ready',
     dataFrom: 'Data from GitHub',
     switchTo: '中文',
+    // detail page
+    back: '← Back',
+    openGithub: 'Open on GitHub',
+    download: 'Download',
+    contents: 'Contents',
+    updated: 'Updated {time}',
+    pictures: 'Pictures',
+    notFound: "This project isn't in RepoFlow yet.",
+    readmeError: "Couldn't load the README. You can read it on GitHub.",
+    noReadme: 'This project has no README.',
+    code: 'Code',
+    lines: '{n} lines',
+    copy: 'Copy',
+    copied: 'Copied',
+    close: 'Close',
+    prev: 'Previous',
+    next: 'Next',
+    // translation
+    showOriginal: 'Show original',
+    showTranslation: 'Show translation',
+    translating: 'Translating… {done}/{total}',
+    byCache: 'Translated',
+    byChrome: "Translated by Chrome's built-in translator",
+    byMyMemory: 'Translated by MyMemory',
+    chromeOffer: "This README is in {lang}. Translate it to English with Chrome's built-in translator? The first time, Chrome downloads a language pack.",
+    chromeButton: 'Translate',
+    downloadingPack: 'Downloading the language pack… {p}%',
+    partial: "Only the first part was translated; the rest is the original. Your browser's own translation (right-click → Translate) can do the rest.",
+    noTranslator: "This README is in {lang}. This browser can't translate it here; try its own translation (right-click → Translate).",
+    translateFailed: "Translation failed, so this is the original. Try your browser's own translation (right-click → Translate).",
+    platforms: { windows: 'Windows', mac: 'macOS', android: 'Android', linux: 'Linux' },
   },
 };
 
@@ -36,4 +97,17 @@ export function setLang(lang) {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
 }
 
-export const t = key => STRINGS[contentLang()][key] ?? key;
+/** Interface text; {name} in the string is filled from vars. */
+export const t = (key, vars) => {
+  const s = STRINGS[contentLang()][key] ?? key;
+  return vars && typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) : s;
+};
+
+/** "3 days ago" / "3 天前" */
+export function relativeTime(date, now = Date.now(), lang = contentLang()) {
+  const ms = new Date(date).getTime() - now;
+  const fmt = new Intl.RelativeTimeFormat(lang === 'zh' ? 'zh-CN' : 'en', { numeric: 'auto' });
+  const steps = [['year', 365 * 864e5], ['month', 30 * 864e5], ['week', 7 * 864e5], ['day', 864e5], ['hour', 36e5], ['minute', 6e4]];
+  for (const [unit, size] of steps) if (Math.abs(ms) >= size) return fmt.format(Math.round(ms / size), unit);
+  return fmt.format(0, 'minute');
+}

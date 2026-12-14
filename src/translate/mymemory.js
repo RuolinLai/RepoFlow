@@ -4,14 +4,15 @@
 // Limits: about 5,000 characters a day without an email, about 50,000 with one.
 // The email is for the daily job only, never in website code.
 
-const CODES = { en: 'en', zh: 'zh-CN' };
+// MyMemory takes ISO codes; Chinese needs the region to mean Simplified.
+const code = lang => (lang === 'zh' ? 'zh-CN' : lang);
 const MAX_CHARS = 500; // MyMemory rejects longer requests
 
 export class QuotaError extends Error {}
 
 /**
  * @param {string} text  plain text, no code or links
- * @param {'en' | 'zh'} from
+ * @param {string} from  ISO 639-1 code, as src/extract/language.js names it
  * @param {'en' | 'zh'} to
  * @param {{ email?: string }} [opts]
  * @returns {Promise<string>}
@@ -36,11 +37,11 @@ export async function translate(text, from, to, { email } = {}) {
     if (data.responseStatus !== 200) throw new Error(`MyMemory: ${data.responseStatus} ${data.responseDetails}`);
     out.push(data.responseData.translatedText);
   }
-  return out.join(to === 'zh' ? '' : ' ');
+  return out.join(to === 'zh' || to === 'ja' || to === 'th' ? '' : ' ');
 }
 
 async function request(q, from, to, email) {
-  const params = new URLSearchParams({ q, langpair: `${CODES[from]}|${CODES[to]}` });
+  const params = new URLSearchParams({ q, langpair: `${code(from)}|${code(to)}` });
   if (email) params.set('de', email);
   const res = await fetch(`https://api.mymemory.translated.net/get?${params}`, { signal: AbortSignal.timeout(15000) });
   return res.json();

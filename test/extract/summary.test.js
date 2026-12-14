@@ -99,3 +99,17 @@ test('shorten ends on a sentence when it can', () => {
   assert.equal(shorten(long, 80), 'First sentence is here and it is long enough. More words follow here.');
   assert.ok(shorten('word '.repeat(100), 50).endsWith('…'));
 });
+
+test('a third-language README paragraph gives way to a full English or Chinese About', () => {
+  const fa = '# ConfigV2Ray\n\nکانفیگ‌های V2Ray رایگان با آپدیت خودکار - نسخه آزمایشی';
+  const about = 'Automated V2Ray config collector. Scrapes and tests servers every 20 minutes.';
+  assert.deepEqual(extractSummary(fa, about), { text: about, source: 'about', lang: 'en' });
+  // A short About says less than the translated paragraph would.
+  assert.deepEqual(extractSummary(fa, 'V2Ray configs'), { text: 'کانفیگ‌های V2Ray رایگان با آپدیت خودکار - نسخه آزمایشی', source: 'readme', lang: 'fa' });
+  // No better About: keep the README paragraph.
+  assert.equal(extractSummary(fa, '').lang, 'fa');
+  assert.equal(extractSummary(fa, 'Сборщик конфигов V2Ray, который проверяет серверы каждые 20 минут').lang, 'fa');
+  // Japanese with a short English About: the README paragraph stays.
+  const ja = '# アプリ\n\nこれはとても便利なメモアプリです。毎日の記録を簡単に残せて、写真やリンクも一緒に保存できます。スマートフォンとパソコンの間で自動的に同期されるので、どこでも続きから書けます。';
+  assert.equal(extractSummary(ja, 'A note app').lang, 'ja');
+});

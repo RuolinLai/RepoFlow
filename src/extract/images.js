@@ -4,14 +4,19 @@
 import { stripCode, refDefs } from './markdown.js';
 
 // Hosts and paths that only ever serve badges, counters, stats cards or donation buttons.
-const NOT_A_PICTURE = new RegExp([
+const BADGE = new RegExp([
   'shields\\.io', 'badgen\\.net', 'badge', 'travis-ci', 'circleci\\.com', 'codecov\\.io', 'coveralls\\.io',
   'star-history\\.com', 'api\\.star-history', 'contrib\\.rocks', 'contributors-img', 'opencollective\\.com',
   'github-readme-stats', 'readme-typing-svg', 'komarev\\.com', 'visitor', 'hits\\.seeyoufarm', 'profile-counter',
   'buymeacoffee', 'ko-fi\\.com', 'liberapay', 'patreon', 'paypal', 'sponsor', 'trendshift\\.io', 'producthunt\\.com/widgets',
   'repobeats', 'deepwiki\\.com', 'gitter\\.im', 'discord(app)?\\.com/api', 'img\\.youtube\\.com/vi/[^/]+/default',
-  'skillicons\\.dev', 'devicons', 'simpleicons', '\\.svg(\\?|#|$)', '^data:',
+  'skillicons\\.dev', 'devicons', 'simpleicons',
 ].join('|'), 'i');
+// SVGs are almost always icons or logos, and data: URLs are tiny inline images.
+const NOT_A_PICTURE = new RegExp(`${BADGE.source}|\\.svg(\\?|#|$)|^data:`, 'i');
+
+/** Badges, counters and donation buttons: the reader removes these from the README. */
+export const isBadge = url => BADGE.test(url);
 
 /**
  * @param {string} readme

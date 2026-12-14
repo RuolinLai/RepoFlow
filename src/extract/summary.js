@@ -2,7 +2,8 @@
 // tables of contents and install commands at the top of a README and take the
 // first real paragraph. Fall back to the repo's About line.
 
-import { stripCode, splitBlocks, toPlainText, detectLang } from './markdown.js';
+import { stripCode, splitBlocks, toPlainText } from './markdown.js';
+import { detectLang, TRANSLATABLE, NO_SPACES } from './language.js';
 
 const MAX_LENGTH = { zh: 120, other: 240 }; // characters shown on a card
 const MIN_LENGTH = { zh: 12, other: 40 };
@@ -51,7 +52,8 @@ export function proseOf(block) {
 
   const text = toPlainText(raw);
   if (!text) return null;
-  const lang = detectLang(text) === 'zh' ? 'zh' : 'other';
+  // Chinese, Japanese and Thai have no spaces between words, so they are measured the same way.
+  const lang = cjkOrOther(detectLang(text));
   if (text.length < MIN_LENGTH[lang]) return null;
   if (/https?:\/\//.test(text)) return null; // a bare link: an ad, a citation or a mirror notice
 
@@ -91,6 +93,7 @@ export function shorten(text, max) {
  * @returns {{ text: string, source: 'readme' | 'about' | 'none', lang: string }}
  */
 export function extractSummary(readme, about = '') {
+  const fromAbout = aboutSummary(about);
   let section = '';
   for (let block of splitBlocks(stripCode(readme || '')).slice(0, 40)) {
     // Peel heading lines off the top of the block and remember the section we are in.
@@ -108,13 +111,27 @@ export function extractSummary(readme, about = '') {
     if (text) text = dropDanglingSentence(text);
     if (text) {
       const lang = detectLang(text);
-      return { text: shorten(text, MAX_LENGTH[lang === 'zh' ? 'zh' : 'other']), source: 'readme', lang };
+      // A paragraph in a third language (Persian, Russian, ...) must be translated,
+      // which loses some meaning. An About line already in Chinese or English is
+      // better, as long as it says enough: "Billing panel" loses to a translated paragraph.
+      if (!READ_DIRECTLY.has(lang) && fromAbout && READ_DIRECTLY.has(fromAbout.lang) && fromAbout.text.length >= MIN_ABOUT) return fromAbout;
+      if (!TRANSLATABLE.has(lang) && fromAbout && TRANSLATABLE.has(fromAbout.lang)) return fromAbout;
+      return { text: shorten(text, MAX_LENGTH[cjkOrOther(lang)]), source: 'readme', lang };
     }
   }
-  const fallback = (about || '').trim();
-  if (fallback) {
-    const lang = detectLang(fallback);
-    return { text: shorten(fallback, MAX_LENGTH[lang === 'zh' ? 'zh' : 'other']), source: 'about', lang };
-  }
-  return { text: '', source: 'none', lang: 'other' };
+  return fromAbout || { text: '', source: 'none', lang: 'other' };
+}
+
+// Languages without spaces between words are measured like Chinese.
+const cjkOrOther = lang => (NO_SPACES.has(lang) ? 'zh' : 'other');
+
+export { TRANSLATABLE };
+const READ_DIRECTLY = new Set(['zh', 'en']); // the site's two languages
+const MIN_ABOUT = 40;
+
+function aboutSummary(about) {
+  const text = (about || '').trim();
+  if (!text) return null;
+  const lang = detectLang(text);
+  return { text: shorten(text, MAX_LENGTH[cjkOrOther(lang)]), source: 'about', lang };
 }

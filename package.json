@@ -11,10 +11,13 @@
     "daily": "node --env-file-if-exists=.env jobs/daily.mjs"
   },
   "dependencies": {
+    "dompurify": "^3.5.1",
     "firebase": "^13.5.0",
-    "firebase-admin": "^14.6.0"
+    "firebase-admin": "^14.6.0",
+    "marked": "^18.4.1"
   },
   "devDependencies": {
+    "jsdom": "^31.3.0",
     "vite": "^8.4.2"
   }
 }

@@ -2,6 +2,7 @@
 // appear on hover.
 import { templateCover } from './template-cover.js';
 import { t, contentLang } from './i18n.js';
+import { repoHref } from './router.js';
 
 export function formatStars(n) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
@@ -22,9 +23,7 @@ export function summaryText(repo, lang = contentLang()) {
 export function createCard(repo, onResize) {
   const card = document.createElement('a');
   card.className = 'card';
-  card.href = repo.url; // detail page comes in phase 4
-  card.target = '_blank';
-  card.rel = 'noopener';
+  card.href = repoHref(repo.id);
 
   const coverBox = document.createElement('div');
   coverBox.className = 'cover';

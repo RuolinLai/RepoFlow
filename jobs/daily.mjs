@@ -8,6 +8,7 @@
   Env (.env locally, secrets in GitHub Actions): GITHUB_TOKEN, MYMEMORY_EMAIL, FIREBASE_SERVICE_ACCOUNT
 */
 import { extractSummary, extractImages, chooseCover, buildToc, probeImage } from '../src/extract/index.js';
+import { TRANSLATABLE } from '../src/extract/language.js';
 import { translate, QuotaError, emailWasRejected } from '../src/translate/mymemory.js';
 import * as gh from './github.js';
 import { rejectRepo, rejectOwner, rejectContent, capPerOwner, repoId } from './filters.js';
@@ -45,20 +46,21 @@ let translatedChars = 0;
 async function translateSummary(summary) {
   const out = { original: summary.text, lang: summary.lang, zh: null, en: null };
   if (summary.lang === 'zh' || summary.lang === 'en') out[summary.lang] = summary.text;
-  return fillTranslation(out); // other languages: no translation, the original is shown
+  return fillTranslation(out); // languages MyMemory cannot take: no translation, the original is shown
 }
 
-/** Fill the missing language of a stored summary { original, lang, zh, en }. Returns true if it changed. */
+/** Fill the missing languages of a stored summary { original, lang, zh, en }. */
 async function fillTranslation(s) {
-  if ((s.lang !== 'zh' && s.lang !== 'en') || translateOff) return s;
-  const target = s.lang === 'zh' ? 'en' : 'zh';
-  if (s[target]) return s;
-  try {
-    s[target] = await translate(s.original, s.lang, target, { email: EMAIL });
-    translatedChars += s.original.length;
-  } catch (e) {
-    if (e instanceof QuotaError) { translateOff = true; log('  ! MyMemory daily quota used up, the rest stay untranslated'); }
-    else log(`  ! translate failed: ${e.message}`);
+  if (!TRANSLATABLE.has(s.lang) || translateOff) return s;
+  for (const target of ['zh', 'en']) {
+    if (s[target] || translateOff) continue;
+    try {
+      s[target] = await translate(s.original, s.lang, target, { email: EMAIL });
+      translatedChars += s.original.length;
+    } catch (e) {
+      if (e instanceof QuotaError) { translateOff = true; log('  ! MyMemory daily quota used up, the rest stay untranslated'); }
+      else log(`  ! translate failed: ${e.message}`);
+    }
   }
   return s;
 }
@@ -147,9 +149,9 @@ for (const c of list) {
 let backfilled = 0;
 for (const { id, summary } of await store.untranslated(100)) {
   if (translateOff) break;
-  const target = summary.lang === 'zh' ? 'en' : 'zh';
+  const before = JSON.stringify(summary);
   await fillTranslation(summary);
-  if (summary[target]) { await store.updateSummary(id, summary); backfilled++; }
+  if (JSON.stringify(summary) !== before) { await store.updateSummary(id, summary); backfilled++; }
 }
 if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
 await store.close();
