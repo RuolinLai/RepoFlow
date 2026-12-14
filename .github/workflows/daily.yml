@@ -14,7 +14,7 @@ on:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120 # up to 500 new repos a day, about 2 s each, plus the ones turned down
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

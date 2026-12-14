@@ -7,7 +7,7 @@
         npm run daily -- --backfill 300  only classic projects (jobs/sources.js), up to 300 new ones
   Inclusion requests (requests/{id}, written when a reader opens a repo found by
   search) are handled first, up to --requests N (default 200).
-  Options: --trending N  --rising N   how many of each to save at most (default 150 / 100, 0 with --backfill)
+  Options: --trending N  --rising N   how many of each to save at most (default 250 / 250, 0 with --backfill)
 
   New summaries are translated to English only; Chinese is filled in by step 4 on
   this and later days, as MyMemory's daily quota allows. Cards show the original meanwhile.
@@ -29,8 +29,8 @@ const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 
 const DRY = args.includes('--dry');
 const N_CLASSIC = opt('backfill', 0);
 const N_REQUESTS = opt('requests', 200);
-const N_TRENDING = opt('trending', N_CLASSIC ? 0 : 150);
-const N_RISING = opt('rising', N_CLASSIC ? 0 : 100);
+const N_TRENDING = opt('trending', N_CLASSIC ? 0 : 250);
+const N_RISING = opt('rising', N_CLASSIC ? 0 : 250);
 const EMAIL = process.env.MYMEMORY_EMAIL || '';
 
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
