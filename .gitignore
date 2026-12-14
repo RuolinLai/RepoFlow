@@ -4,3 +4,6 @@ scripts/out/
 service-account.json
 *-firebase-adminsdk-*.json
 dist/
+
+# Firebase CLI deploy cache
+.firebase/

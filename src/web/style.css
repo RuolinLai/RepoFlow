@@ -308,8 +308,6 @@ button { font: inherit; }
   .facts { grid-template-columns: minmax(0, 1fr); }
   .fact + .fact { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
   .readme .feature-list, .readme .feature-list.short { grid-template-columns: minmax(0, 1fr); }
-  .g-row { flex-wrap: wrap; }
-  .g-row .tile { flex-basis: 40%; }
 }
 
 /* ---------- footer ---------- */

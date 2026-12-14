@@ -1,0 +1,36 @@
+# Builds the site and publishes it to Firebase Hosting (https://repoflow-f16b4.web.app).
+# Runs on every push to main, and by hand from the Actions tab.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT (the same one daily.yml uses);
+# that service account must have the "Firebase Hosting Admin" role.
+# The Firebase web config is in src/firebase.js, so the build needs no other variables.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: repoflow-f16b4
+          channelId: live
