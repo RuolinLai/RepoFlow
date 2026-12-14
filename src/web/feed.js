@@ -9,11 +9,13 @@ import { rankFeed, interestProfile, SIGNAL } from '../rank/mix.js';
 import { openedIds, seenTimes } from './history.js';
 import { knownUser } from './auth.js';
 import { reactedIds, KINDS } from './reactions.js';
+import { pickedChannels } from './interests.js';
 
 export const PAGE_SIZE = 24;
 
 let index = null; // Promise<entries[] | null>, one read per visit
-function loadIndex() {
+/** The feed index: one small entry per repo in the pool, or null if it can't be read. */
+export function loadIndex() {
   index ??= getDocs(collection(db, 'feed'))
     .then(snap => {
       const entries = snap.docs.flatMap(d => d.get('entries') || []);
@@ -23,15 +25,28 @@ function loadIndex() {
   return index;
 }
 
-/** Interest signals: saves and likes (signed in) and opened pages (this browser). */
+/**
+ * Interest signals from lists of ids: saves and likes (signed in) and opened pages.
+ * @param {{ saves?: string[], likes?: string[], opened?: string[] }} lists
+ */
+export function signalsFrom(lists) {
+  return ['opened', ...KINDS].flatMap(k => (lists[k] || []).map(id => ({ id, weight: SIGNAL[k] })));
+}
+
+/** Interest signals now: saves and likes (signed in) and opened pages (this browser). */
 async function signals() {
-  const out = openedIds().map(id => ({ id, weight: SIGNAL.opened }));
+  const lists = { opened: openedIds() };
   const user = await knownUser();
   if (user) {
-    const lists = await Promise.all(KINDS.map(k => reactedIds(user.uid, k).catch(() => [])));
-    KINDS.forEach((k, i) => out.push(...lists[i].map(id => ({ id, weight: SIGNAL[k] }))));
+    const got = await Promise.all(KINDS.map(k => reactedIds(user.uid, k).catch(() => [])));
+    KINDS.forEach((k, i) => { lists[k] = got[i]; });
   }
-  return out;
+  return signalsFrom(lists);
+}
+
+/** A first visit: never asked about channels, and nothing liked, saved or opened yet. */
+export async function needsWelcome() {
+  return pickedChannels() === null && (await signals()).length === 0;
 }
 
 /** Repo documents by id, in the order given; ids no longer in the pool are left out. */
@@ -61,7 +76,7 @@ export function createFeed(category = null, level = null) {
     const inChannel = entries.filter(e => (!category || e.channels?.includes(category)) && (!level || e.level === level));
     const byId = new Map(entries.map(e => [e.id, e]));
     order = rankFeed(inChannel, {
-      profile: interestProfile(await signals(), byId),
+      profile: interestProfile(await signals(), byId, pickedChannels() || []),
       seen: seenTimes(),
       seed: Math.floor(Math.random() * 2 ** 31), // a fresh mix on every visit
     });

@@ -1,7 +1,8 @@
 // Home page: an endless masonry feed of repo cards. The channel and the
 // "how hard to start" filter are picked in the filter menu next to the search
 // bar; both live in the URL (router.js).
-import { createFeed } from './feed.js';
+import { createFeed, needsWelcome } from './feed.js';
+import { channelPicker, setPickedChannels } from './interests.js';
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
 import { remember } from './repos.js';
@@ -81,6 +82,52 @@ export function createHome() {
   filterMenu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
   document.addEventListener('click', e => { if (!filterBox.contains(e.target)) setMenu(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+  // ---------- first visit: pick some channels ----------
+  // Before any like, save or opened page the interest list is empty. A first
+  // visit is asked for a few channels instead, which start it (src/rank/mix.js).
+  const welcome = document.getElementById('welcome');
+  let wantWelcome = false;
+  let welcomeChecked = false;
+  const paintWelcome = () => { welcome.hidden = !(wantWelcome && !category && !level); };
+
+  function buildWelcome() {
+    let picks = [];
+    const h = document.createElement('h2');
+    h.textContent = t('welcomeTitle');
+    const p = document.createElement('p');
+    p.textContent = t('welcomeText');
+    const done = document.createElement('button');
+    done.type = 'button';
+    done.className = 'btn primary';
+    done.textContent = t('welcomeDone');
+    done.disabled = true;
+    const skip = document.createElement('button');
+    skip.type = 'button';
+    skip.className = 'btn outline';
+    skip.textContent = t('welcomeSkip');
+    const actions = document.createElement('div');
+    actions.className = 'welcome-actions';
+    actions.append(skip, done);
+    const picker = channelPicker([], ids => { picks = ids; done.disabled = !ids.length; });
+    const close = () => { wantWelcome = false; paintWelcome(); };
+    done.addEventListener('click', () => {
+      setPickedChannels(picks);
+      close();
+      reset(category, level); // rank again, with the picks
+      loadMore();
+    });
+    skip.addEventListener('click', () => { setPickedChannels([]); close(); });
+    welcome.replaceChildren(h, p, picker, actions);
+  }
+
+  async function checkWelcome() {
+    if (welcomeChecked) return paintWelcome();
+    welcomeChecked = true;
+    try { wantWelcome = await needsWelcome(); } catch { wantWelcome = false; }
+    if (wantWelcome) buildWelcome();
+    paintWelcome();
+  }
 
   // ---------- endless loading ----------
   let category;
@@ -167,6 +214,7 @@ export function createHome() {
         reset(next, nextLevel);
         scrollTo(0, 0);
       }
+      checkWelcome();
       loadMore();
     },
     hide() {

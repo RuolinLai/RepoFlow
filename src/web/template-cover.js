@@ -96,12 +96,13 @@ const ICONS = {
   none: ['M12 2.8l8 4.5v9.4l-8 4.5-8-4.5V7.3z', 'M4 7.3l8 4.5 8-4.5M12 11.8v9.4'],
 };
 
-function icon(channel) {
+/** A channel's line icon (or the one for no channel), as an inline SVG. */
+export function channelIcon(channel, className = 'tc-icon') {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
-  svg.classList.add('tc-icon');
+  svg.classList.add(className);
   for (const d of ICONS[channel || 'none']) {
     const p = document.createElementNS(NS, 'path');
     p.setAttribute('d', d);
@@ -131,12 +132,12 @@ export function templateCover(repo, sentence = null) {
   if (t.kind === 'sentence') {
     const foot = span('tc-foot', '');
     const c = CATEGORIES.find(x => x.id === t.channel);
-    foot.append(icon(t.channel), span('', c ? c.label[contentLang()] : repo.owner || ''));
+    foot.append(channelIcon(t.channel), span('', c ? c.label[contentLang()] : repo.owner || ''));
     el.append(span('tc-quote', t.sentence), foot);
   } else {
     const bottom = span('tc-bottom', '');
     bottom.append(span('name', repo.name), span('meta', repo.owner || ''));
-    el.append(icon(t.channel), bottom, span('monogram', t.monogram));
+    el.append(channelIcon(t.channel), bottom, span('monogram', t.monogram));
   }
   return el;
 }

@@ -1,7 +1,8 @@
 // Home feed mix: in the browser, from the feed index the daily job
 // writes (feed/{n}: one small entry per repo). Pure functions, unit-tested.
 //
-//   60% interest  repos like the ones this reader liked, saved or opened (cosine similarity)
+//   60% interest  repos like the ones this reader liked, saved or opened, or in the
+//                 channels they picked (cosine similarity)
 //   20% hot       highest expected score (src/rank/score.js)
 //   20% explore   random, rising projects twice as likely
 //
@@ -11,11 +12,16 @@
 
 export const MIX = { interest: 6, hot: 2, explore: 2 };
 
-/** How much each kind of signal says about a reader's interests. */
-export const SIGNAL = { saves: 5, likes: 3, opened: 1 };
+/**
+ * How much each kind of signal says about a reader's interests. picked: a channel
+ * the reader chose themselves (on their first visit, or on the profile page).
+ */
+export const SIGNAL = { saves: 5, likes: 3, opened: 1, picked: 3 };
 
-// A shared language says less than a shared topic (two C++ repos can be anything).
-const LANG_WEIGHT = 0.5;
+// A shared language or channel says less than a shared topic (two C++ repos can
+// be anything; a channel is broad).
+const BROAD_WEIGHT = 0.5;
+const broad = f => f.startsWith('l:') || f.startsWith('c:');
 // A repo with very few features is scored as if it had this many, so one lucky
 // match (say, only the language) does not make it a perfect fit.
 const MIN_FEATURES = 4;
@@ -32,26 +38,31 @@ export function seededRandom(seed) {
   };
 }
 
-/** What a repo is about: its topics and its programming language. */
+/** What a repo is about: its topics, its programming language and its channels. */
 export function features(entry) {
   const f = (entry.topics || []).map(t => `t:${t.toLowerCase()}`);
   if (entry.lang) f.push(`l:${entry.lang}`);
+  for (const ch of entry.channels || []) f.push(`c:${ch}`);
   return f;
 }
 
 /**
- * The reader's interests: each feature's total weight over the repos they reacted to.
+ * The reader's interests: each feature's total weight over the repos they reacted
+ * to, plus the channels they picked themselves.
  * @param {{ id: string, weight: number }[]} signals
  * @param {Map<string, object>} byId feed entries by id
+ * @param {string[]} [picked] channel ids
  * @returns {{ weights: Map<string, number>, norm: number }}
  */
-export function interestProfile(signals, byId) {
+export function interestProfile(signals, byId, picked = []) {
   const weights = new Map();
+  const add = (f, w) => weights.set(f, (weights.get(f) || 0) + w);
   for (const { id, weight } of signals) {
     const entry = byId.get(id);
     if (!entry) continue;
-    for (const f of features(entry)) weights.set(f, (weights.get(f) || 0) + weight * (f.startsWith('l:') ? LANG_WEIGHT : 1));
+    for (const f of features(entry)) add(f, weight * (broad(f) ? BROAD_WEIGHT : 1));
   }
+  for (const ch of picked) add(`c:${ch}`, SIGNAL.picked);
   let sq = 0;
   for (const w of weights.values()) sq += w * w;
   return { weights, norm: Math.sqrt(sq) };
@@ -121,4 +132,16 @@ export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, 
   // Seen ones: longest ago first; the same time keeps the mix order (sort is stable).
   const again = order(entries.filter(e => seen.has(e.id))).sort((a, b) => seenAt(a) - seenAt(b));
   return [...order(entries.filter(e => !seen.has(e.id))), ...again];
+}
+
+/**
+ * The strongest interests in a profile, for the profile page: channels, topics
+ * and languages, each sorted by weight, strongest first.
+ * @param {ReturnType<typeof interestProfile>} profile
+ * @returns {{ channels: [string, number][], topics: [string, number][], langs: [string, number][] }}
+ */
+export function topInterests(profile) {
+  const of = prefix => [...profile.weights].filter(([f, w]) => f.startsWith(prefix) && w > 0)
+    .map(([f, w]) => [f.slice(prefix.length), w]).sort((a, b) => b[1] - a[1]);
+  return { channels: of('c:'), topics: of('t:'), langs: of('l:') };
 }

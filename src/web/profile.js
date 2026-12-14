@@ -8,14 +8,20 @@ import { getRepo } from './repos.js';
 import { onUser, signIn, signOutUser } from './auth.js';
 import { reactedIds, changeCount } from './reactions.js';
 import { meHref } from './router.js';
-import { openedIds, historyIds } from './history.js';
+import { openedIds, historyIds, seenTimes } from './history.js';
+import { loadIndex, signalsFrom } from './feed.js';
+import { interestProfile, topInterests } from '../rank/mix.js';
+import { CATEGORIES } from './categories.js';
+import { channelIcon } from './template-cover.js';
+import { pickedChannels, setPickedChannels, channelPicker } from './interests.js';
 import { toast } from './toast.js';
-import { t } from './i18n.js';
+import { t, contentLang } from './i18n.js';
 
 export function createProfile() {
   const view = document.getElementById('me');
   const head = document.getElementById('me-head');
   const tabs = document.getElementById('me-tabs');
+  const interests = document.getElementById('me-interests');
   const grid = document.getElementById('me-grid');
   const status = document.getElementById('me-status');
   const relayout = masonryGrid(grid);
@@ -72,6 +78,73 @@ export function createProfile() {
     head.replaceChildren(avatar, info);
   }
 
+  // ---------- "Your interests": what the home feed's interest list is built from ----------
+  // The same profile as src/web/feed.js: saves, likes and opened pages, plus the
+  // channels picked by hand, which can be changed here.
+  async function paintInterests(lists, n) {
+    const entries = await loadIndex();
+    if (n !== loadId) return;
+    if (!entries) { interests.hidden = true; return; }
+    const byId = new Map(entries.map(e => [e.id, e]));
+    const signals = signalsFrom(lists);
+
+    const title = document.createElement('h2');
+    title.textContent = t('interestsTitle');
+    const seen = document.createElement('span');
+    seen.className = 'int-seen';
+    seen.textContent = t('seenCount', { n: seenTimes().size });
+    const head = document.createElement('div');
+    head.className = 'int-head';
+    head.append(title, seen);
+    const why = document.createElement('p');
+    why.className = 'int-why';
+    why.textContent = t('interestsWhy');
+    const body = document.createElement('div');
+    body.className = 'int-body';
+
+    const draw = () => {
+      const top = topInterests(interestProfile(signals, byId, pickedChannels() || []));
+      if (!top.channels.length && !top.topics.length) {
+        body.replaceChildren(Object.assign(document.createElement('p'), { className: 'int-empty', textContent: t('interestsEmpty') }));
+        return;
+      }
+      const bars = document.createElement('div');
+      bars.className = 'int-bars';
+      const max = top.channels[0]?.[1] || 1;
+      for (const [id, w] of top.channels.slice(0, 5)) {
+        const c = CATEGORIES.find(x => x.id === id);
+        if (!c) continue;
+        const row = document.createElement('div');
+        row.className = `int-row ch-${id}`;
+        const label = document.createElement('span');
+        label.className = 'int-label';
+        label.append(channelIcon(id, 'pick-icon'), Object.assign(document.createElement('span'), { textContent: c.label[contentLang()] }));
+        const track = document.createElement('span');
+        track.className = 'int-track';
+        const fill = document.createElement('span');
+        fill.className = 'int-fill';
+        fill.style.width = `${Math.max(6, Math.round((w / max) * 100))}%`;
+        track.append(fill);
+        row.append(label, track);
+        bars.append(row);
+      }
+      const chips = document.createElement('div');
+      chips.className = 'int-topics';
+      for (const [topic] of top.topics.slice(0, 10)) chips.append(Object.assign(document.createElement('span'), { className: 'tag', textContent: `#${topic}` }));
+      for (const [lang] of top.langs.slice(0, 3)) chips.append(Object.assign(document.createElement('span'), { className: 'tag lang', textContent: lang }));
+      body.replaceChildren(
+        section(t('interestsChannels'), bars.childElementCount ? bars : null),
+        section(t('interestsTopics'), chips.childElementCount ? chips : null),
+      );
+    };
+    draw();
+
+    const pick = section(t('interestsPick'), channelPicker(pickedChannels() || [], ids => { setPickedChannels(ids); draw(); }));
+    pick.classList.add('int-pick');
+    interests.replaceChildren(head, why, body, pick);
+    interests.hidden = false;
+  }
+
   /** Repo cards for these ids, in order; a repo that has left the pool is skipped rather than shown broken. */
   async function showRepos(ids, n, emptyKey) {
     const repos = (await Promise.all(ids.map(id => getRepo(id).catch(() => null)))).filter(Boolean);
@@ -124,6 +197,7 @@ export function createProfile() {
       if (n !== loadId) return;
       counts = { saves: saves.length, likes: likes.length, history: opened.length };
       paintHead(user, counts);
+      paintInterests({ saves, likes, opened: openedIds() }, n).catch(e => console.warn('interests not shown', e));
 
       if (tab !== 'history' && !user) {
         const b = document.createElement('button');
@@ -161,6 +235,16 @@ export function createProfile() {
       stop = null;
     },
   };
+}
+
+/** A small titled block of the interests panel; empty content shows a dash. */
+function section(title, content) {
+  const box = document.createElement('div');
+  box.className = 'int-col';
+  const h = document.createElement('h3');
+  h.textContent = title;
+  box.append(h, content || Object.assign(document.createElement('p'), { className: 'int-none', textContent: '—' }));
+  return box;
 }
 
 function text(s) {

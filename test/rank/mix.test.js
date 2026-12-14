@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed } from '../../src/rank/mix.js';
+import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL } from '../../src/rank/mix.js';
 
 const e = (id, over = {}) => ({ id, score: 1, topics: [], lang: null, source: 'trending', ...over });
 
@@ -12,8 +12,8 @@ test('seededRandom repeats for the same seed and stays in [0, 1)', () => {
   assert.ok(xs.every(x => x >= 0 && x < 1));
 });
 
-test('features are topics and language', () => {
-  assert.deepEqual(features(e('a', { topics: ['CLI', 'rust'], lang: 'Rust' })), ['t:cli', 't:rust', 'l:Rust']);
+test('features are topics, language and channels', () => {
+  assert.deepEqual(features(e('a', { topics: ['CLI', 'rust'], lang: 'Rust', channels: ['cli'] })), ['t:cli', 't:rust', 'l:Rust', 'c:cli']);
   assert.deepEqual(features(e('a')), []);
 });
 
@@ -85,4 +85,27 @@ test('rankFeed without a profile mixes hot and random; the seed changes the rand
   const b = rankFeed(entries, { seed: 2 });
   assert.equal(a[0], 'r39'); // the hottest leads
   assert.notDeepEqual(a, b);
+});
+
+test('picked channels alone are enough to start the interest list', () => {
+  const entries = [
+    ...Array.from({ length: 20 }, (_, i) => e(`game${i}`, { channels: ['games'], score: 0.1 })),
+    ...Array.from({ length: 20 }, (_, i) => e(`ai${i}`, { channels: ['ai'], score: 5 })),
+  ];
+  const profile = interestProfile([], new Map(), ['games']);
+  assert.equal(profile.weights.get('c:games'), SIGNAL.picked);
+  assert.equal(similarity(profile, entries[25]), 0);
+  const first10 = rankFeed(entries, { profile, seed: 3 }).slice(0, 10);
+  assert.ok(first10.filter(id => id.startsWith('game')).length >= 5, first10.join());
+});
+
+test('topInterests sorts channels, topics and languages by weight', () => {
+  const byId = new Map([
+    ['a', e('a', { topics: ['cli', 'rust'], lang: 'Rust', channels: ['cli'] })],
+    ['b', e('b', { topics: ['rust'], lang: 'Rust', channels: ['cli', 'tools'] })],
+  ]);
+  const top = topInterests(interestProfile([{ id: 'a', weight: 1 }, { id: 'b', weight: 3 }], byId, ['games']));
+  assert.deepEqual(top.channels.map(([c]) => c), ['games', 'cli', 'tools']);
+  assert.deepEqual(top.topics, [['rust', 4], ['cli', 1]]);
+  assert.deepEqual(top.langs, [['Rust', 2]]);
 });
