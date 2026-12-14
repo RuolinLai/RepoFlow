@@ -12,6 +12,15 @@ test('a clean first sentence goes on the cover', () => {
   assert.equal(coverSentence('一个帮你整理桌面窗口的小工具。支持快捷键。'), '一个帮你整理桌面窗口的小工具');
 });
 
+test('a long first sentence is cut to its main clause', () => {
+  assert.equal(coverSentence('Superpowers is a complete software development methodology for your coding agents, built on top of a set of composable skills and some initial instructions that make sure your agent uses them.'),
+    'Superpowers is a complete software development methodology for your coding agents');
+  assert.equal(coverSentence('Superpowers 是一套完整的软件开发方法论，面向你的编程代理，建立在一组可组合的技能和一些初始指令之上，确保你的代理会使用它们。'),
+    'Superpowers 是一套完整的软件开发方法论');
+  // the part before the comma leans on what follows: keep the name
+  assert.equal(coverSentence('If you have ever wanted to run every coding agent you own from one terminal window, this tool lets you do exactly that with a single config file.'), null);
+});
+
 test('sentences that would look bad on a cover fall back to the name', () => {
   for (const s of [
     'Read the Wiki for usage guides and configuration details.', // points elsewhere

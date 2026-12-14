@@ -33,17 +33,34 @@ const NOT_A_PITCH = /^(?:read|see|this page|struggling|click|check|visit|please|
 // Links, domains and code.
 const NOT_PROSE = /https?:|www\.|\b[\w-]+\.(?:com|net|org|io|dev|app|ai|fun|me|cn|so|sh|xyz)\b|`|[{}<>|@]/i;
 
+// A clause that leans on what follows it, so it cannot stand alone on a cover.
+const DEPENDENT = /^(?:if|when|while|although|though|because|since|as|unless|whether|after|before|once|until|with|by|for|in|on|from|to)\b|^(?:如果|虽然|尽管|因为|由于|当|除非|无论|为了|通过|在|对于)/i;
+
+/**
+ * A long sentence cut at its first comma, semicolon or dash, when the part
+ * before it is a whole clause that fits: "X is a methodology for agents, built
+ * on top of ..." becomes "X is a methodology for agents". Otherwise null.
+ */
+function mainClause(s) {
+  const head = s.split(/\s*(?:,|;|\s[—–-]\s)\s+|[，；—]/u)[0].trim();
+  if (head === s || DEPENDENT.test(head)) return null;
+  const w = textWeight(head);
+  return w >= 24 && w <= 110 ? head : null;
+}
+
 /**
  * The summary's first sentence, if it is clean enough to be the cover: a whole
  * sentence that says what the project is, 24 to 110 letters wide, with no links
- * or code. Otherwise null, and the cover shows the name instead.
+ * or code. A longer one is cut to its main clause when that fits. Otherwise
+ * null, and the cover shows the name instead.
  * @param {string} text the summary, in the language it is shown in
  */
 export function coverSentence(text) {
   const first = (text || '').trim().split(/(?<=[.!?])\s+|(?<=[。！？])/u)[0].trim();
-  const s = first.replace(/[.。]$/u, '');
+  let s = first.replace(/[.。]$/u, '');
   const w = textWeight(s);
-  if (w < 24 || w > 110) return null;
+  if (w < 24) return null;
+  if (w > 110 && !(s = mainClause(s))) return null;
   if (NOT_A_PITCH.test(s) || NOT_PROSE.test(s) || /[:：]$/u.test(s)) return null;
   return s;
 }
