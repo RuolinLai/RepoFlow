@@ -2,9 +2,13 @@
   Daily job (DESIGN.md 6.1): find new repos, filter spam, extract summary and
   cover, translate the summary, save to the pool.
 
-  Run:  npm run daily               writes to Firestore (needs service-account.json)
-        npm run daily -- --dry      writes to scripts/out/pool.json instead
-  Options: --trending N  --rising N   how many of each to look at (default 30 / 20)
+  Run:  npm run daily                    writes to Firestore (needs service-account.json)
+        npm run daily -- --dry           writes to scripts/out/pool.json instead
+        npm run daily -- --backfill 300  only classic projects (jobs/sources.js), up to 300 new ones
+  Options: --trending N  --rising N   how many of each to save at most (default 150 / 100, 0 with --backfill)
+
+  New summaries are translated to English only; Chinese is filled in by step 4 on
+  this and later days, as MyMemory's daily quota allows. Cards show the original meanwhile.
   Env (.env locally, secrets in GitHub Actions): GITHUB_TOKEN, MYMEMORY_EMAIL, FIREBASE_SERVICE_ACCOUNT
 */
 import { extractSummary, extractImages, chooseCover, buildToc, probeImage } from '../src/extract/index.js';
@@ -13,25 +17,62 @@ import { translate, QuotaError, emailWasRejected } from '../src/translate/mymemo
 import * as gh from './github.js';
 import { rejectRepo, rejectOwner, rejectContent, capPerOwner, repoId } from './filters.js';
 import { openStore } from './store.js';
+import { classicPlan, pagesFor, interleave } from './sources.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : def; };
 const DRY = args.includes('--dry');
-const N_TRENDING = opt('trending', 30);
-const N_RISING = opt('rising', 20);
+const N_CLASSIC = opt('backfill', 0);
+const N_TRENDING = opt('trending', N_CLASSIC ? 0 : 150);
+const N_RISING = opt('rising', N_CLASSIC ? 0 : 100);
 const EMAIL = process.env.MYMEMORY_EMAIL || '';
 
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const log = (...a) => console.log(...a);
 
 // ---------- 1. Candidates ----------
+// About 3 candidates per repo wanted: many are turned down or already in the pool.
+async function search(q, want, source, { sort, first } = {}) {
+  const out = [];
+  for (const page of pagesFor(want * 3, { first })) {
+    const items = await gh.searchRepos(q, { sort, perPage: 100, page });
+    out.push(...items.map(repo => ({ repo, source })));
+    if (items.length < 100) break; // no more results
+  }
+  return out;
+}
+
 async function candidates() {
-  const trending = (await gh.searchRepos(`created:>${daysAgo(7)} stars:>30`, { perPage: Math.min(100, N_TRENDING * 2) }))
-    .map(repo => ({ repo, source: 'trending' }));
-  const page = 1 + Math.floor(Math.random() * 5); // a different slice each day
-  const rising = (await gh.searchRepos(`stars:5..100 pushed:>${daysAgo(14)} size:>100`, { sort: 'updated', perPage: Math.min(100, N_RISING * 3), page }))
-    .map(repo => ({ repo, source: 'rising' }));
-  return { trending, rising };
+  const trending = await search(`created:>${daysAgo(7)} stars:>30`, N_TRENDING, 'trending');
+  const first = 1 + Math.floor(Math.random() * 8); // a different slice each day
+  const rising = await search(`stars:5..100 pushed:>${daysAgo(14)} size:>100`, N_RISING, 'rising', { sort: 'updated', first });
+  const classic = N_CLASSIC ? await classicCandidates(N_CLASSIC * 3) : [];
+  return [...trending, ...rising, ...classic];
+}
+
+/**
+ * Classic projects: read the search pages in classicPlan order until there are
+ * `want` candidates the pool has not seen. Later runs dig deeper on their own,
+ * because what earlier runs saved or turned down is skipped.
+ */
+async function classicCandidates(want) {
+  const byQuery = new Map(); // query → its new repos, best first
+  let count = 0;
+  const seen = new Set();
+  const exhausted = new Set();
+  for (const { q, page } of classicPlan()) {
+    if (count >= want) break;
+    if (exhausted.has(q)) continue;
+    const items = await gh.searchRepos(q, { perPage: 100, page });
+    if (items.length < 100) exhausted.add(q);
+    const fresh = items.filter(r => !seen.has(r.id) && seen.add(r.id) && !rejectRepo(r));
+    const have = await store.existing(fresh.map(r => repoId(r.full_name)));
+    const add = fresh.filter(r => !have.has(repoId(r.full_name)));
+    byQuery.set(q, [...(byQuery.get(q) || []), ...add]);
+    count += add.length;
+  }
+  // Take turns between the queries, so every channel gets its share of what is saved.
+  return interleave([...byQuery.values()]).map(repo => ({ repo, source: 'classic' }));
 }
 
 // ---------- 2. Process one repo ----------
@@ -46,13 +87,13 @@ let translatedChars = 0;
 async function translateSummary(summary) {
   const out = { original: summary.text, lang: summary.lang, zh: null, en: null };
   if (summary.lang === 'zh' || summary.lang === 'en') out[summary.lang] = summary.text;
-  return fillTranslation(out); // languages MyMemory cannot take: no translation, the original is shown
+  return fillTranslation(out, ['en']); // Chinese comes later, in step 4; languages MyMemory cannot take stay untranslated
 }
 
 /** Fill the missing languages of a stored summary { original, lang, zh, en }. */
-async function fillTranslation(s) {
+async function fillTranslation(s, targets = ['en', 'zh']) {
   if (!TRANSLATABLE.has(s.lang) || translateOff) return s;
-  for (const target of ['zh', 'en']) {
+  for (const target of targets) {
     if (s[target] || translateOff) continue;
     try {
       s[target] = await translate(s.original, s.lang, target, { email: EMAIL });
@@ -116,26 +157,26 @@ async function processRepo({ repo, source }) {
 const store = await openStore({ dry: DRY });
 log(`RepoFlow daily job · store: ${store.name} · GitHub token: ${gh.hasToken ? 'yes' : 'NO (60 calls/hour)'} · MyMemory email: ${EMAIL ? 'yes' : 'no'}\n`);
 
-const { trending, rising } = await candidates();
+const found = await candidates();
 const rejected = {};
 const reject = (r, why) => { rejected[why.replace(/\d+/g, 'N')] = (rejected[why.replace(/\d+/g, 'N')] || 0) + 1; log(`  - ${r.repo.full_name.padEnd(45)} ${why}`); };
 
 // Cheap filters first, then one repo per owner, then skip what the pool already has.
-let list = [...trending, ...rising].filter(c => { const why = rejectRepo(c.repo); if (why) reject(c, why); return !why; });
+let list = found.filter(c => { const why = rejectRepo(c.repo); if (why) reject(c, why); return !why; });
 const before = list.length;
 list = capPerOwner(list, 1, new Map(), c => c.repo.owner.login);
 if (before > list.length) rejected['same owner'] = before - list.length;
 const have = await store.existing(list.map(c => repoId(c.repo.full_name)));
 list = list.filter(c => !have.has(repoId(c.repo.full_name)));
-const want = { trending: N_TRENDING, rising: N_RISING };
-log(`${trending.length + rising.length} candidates, ${have.size} already in the pool, ${list.length} to process\n`);
+const want = { trending: N_TRENDING, rising: N_RISING, classic: N_CLASSIC };
+log(`${found.length} candidates, ${have.size} already in the pool or turned down before, ${list.length} to process\n`);
 
-const saved = { trending: 0, rising: 0 };
+const saved = { trending: 0, rising: 0, classic: 0 };
 for (const c of list) {
   if (saved[c.source] >= want[c.source]) continue;
   try {
     const r = await processRepo(c);
-    if (r.reject) { reject(c, r.reject); continue; }
+    if (r.reject) { reject(c, r.reject); await store.skip(repoId(c.repo.full_name), r.reject); continue; }
     await store.save(repoId(c.repo.full_name), r.doc);
     saved[c.source]++;
     log(`  + ${c.repo.full_name.padEnd(45)} ${c.source.padEnd(8)} cover ${r.doc.cover ? r.doc.cover.source : '—'}  ${r.doc.downloads.join(',')}`);
@@ -145,9 +186,9 @@ for (const c of list) {
   }
 }
 
-// ---------- 4. Retry translations that failed on earlier days ----------
+// ---------- 4. Fill in missing translations: Chinese for new repos, and any that failed before ----------
 let backfilled = 0;
-for (const { id, summary } of await store.untranslated(100)) {
+for (const { id, summary } of await store.untranslated(500)) {
   if (translateOff) break;
   const before = JSON.stringify(summary);
   await fillTranslation(summary);
@@ -156,7 +197,7 @@ for (const { id, summary } of await store.untranslated(100)) {
 if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
 await store.close();
 
-log(`\nSaved ${saved.trending} trending + ${saved.rising} rising · GitHub API calls ${gh.callsMade} · translated ${translatedChars} chars`);
+log(`\nSaved ${saved.trending} trending + ${saved.rising} rising + ${saved.classic} classic · GitHub API calls ${gh.callsMade} · translated ${translatedChars} chars`);
 log('Rejected:', rejected);
 if (emailWasRejected()) {
   log('\n!! MyMemory rejected MYMEMORY_EMAIL ("INVALID EMAIL"), so translation ran at the lower no-email limit.');

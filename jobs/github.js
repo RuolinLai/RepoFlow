@@ -24,7 +24,14 @@ async function api(path) {
   return res.json();
 }
 
+// The search API allows 30 calls a minute with a token: keep 2.1 s apart.
+const SEARCH_GAP_MS = 2100;
+let lastSearch = 0;
+
 export async function searchRepos(q, { sort = 'stars', perPage = 30, page = 1 } = {}) {
+  const wait = lastSearch + SEARCH_GAP_MS - Date.now();
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  lastSearch = Date.now();
   const data = await api(`/search/repositories?q=${encodeURIComponent(q)}&sort=${sort}&order=desc&per_page=${perPage}&page=${page}`);
   return data?.items || [];
 }

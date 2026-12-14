@@ -23,14 +23,16 @@ async function openFirestore() {
   else throw new Error('No Firebase key: put service-account.json in the project folder, or run with --dry');
   const db = getFirestore(initializeApp({ credential: cert(key) }));
   const repos = db.collection('repos');
+  const skipped = db.collection('skipped'); // repos the filters turned down, so they are not processed again
 
   return {
     name: `Firestore (${key.project_id})`,
-    /** Which of these ids are already in the pool. */
+    /** Which of these ids are already in the pool, or were turned down before. */
     async existing(ids) {
       const found = new Set();
       for (let i = 0; i < ids.length; i += 100) {
-        const snaps = await db.getAll(...ids.slice(i, i + 100).map(id => repos.doc(id)), { fieldMask: ['name'] });
+        const part = ids.slice(i, i + 100);
+        const snaps = await db.getAll(...part.map(id => repos.doc(id)), ...part.map(id => skipped.doc(id)), { fieldMask: ['why'] }); // existence is all we need
         snaps.forEach(s => s.exists && found.add(s.id));
       }
       return found;
@@ -38,14 +40,17 @@ async function openFirestore() {
     async save(id, doc) {
       await repos.doc(id).set({ ...doc, fetchedAt: FieldValue.serverTimestamp() });
     },
-    /** Repos whose summary could be translated but is still missing Chinese or English. */
+    async skip(id, why) {
+      await skipped.doc(id).set({ why, at: FieldValue.serverTimestamp() });
+    },
+    /** Repos whose summary could be translated but is still missing English or Chinese; English first. */
     async untranslated(max) {
-      const [noZh, noEn] = await Promise.all([
-        repos.where('summary.zh', '==', null).limit(max).get(),
+      const [noEn, noZh] = await Promise.all([
         repos.where('summary.en', '==', null).limit(max).get(),
+        repos.where('summary.zh', '==', null).limit(max).get(),
       ]);
       const seen = new Set();
-      const docs = [...noZh.docs, ...noEn.docs].filter(d => !seen.has(d.id) && seen.add(d.id) && TRANSLATABLE.has(d.get('summary.lang')));
+      const docs = [...noEn.docs, ...noZh.docs].filter(d => !seen.has(d.id) && seen.add(d.id) && TRANSLATABLE.has(d.get('summary.lang')));
       return docs.slice(0, max).map(d => ({ id: d.id, summary: d.get('summary') }));
     },
     async updateSummary(id, summary) {
@@ -57,13 +62,17 @@ async function openFirestore() {
 
 async function openDryStore() {
   const pool = existsSync(DRY_FILE) ? JSON.parse(await readFile(DRY_FILE, 'utf8')) : {};
+  const skipped = new Set(); // not kept between dry runs
   return {
     name: 'dry run → scripts/out/pool.json',
-    async existing(ids) { return new Set(ids.filter(id => pool[id])); },
+    async existing(ids) { return new Set(ids.filter(id => pool[id] || skipped.has(id))); },
     async save(id, doc) { pool[id] = { ...doc, fetchedAt: new Date().toISOString() }; },
+    async skip(id) { skipped.add(id); },
     async untranslated(max) {
+      const missing = d => TRANSLATABLE.has(d.summary.lang) && (!d.summary.zh || !d.summary.en);
       return Object.entries(pool)
-        .filter(([, d]) => TRANSLATABLE.has(d.summary.lang) && (!d.summary.zh || !d.summary.en))
+        .filter(([, d]) => missing(d))
+        .sort(([, a], [, b]) => Boolean(a.summary.en) - Boolean(b.summary.en)) // English first
         .slice(0, max)
         .map(([id, d]) => ({ id, summary: d.summary }));
     },
