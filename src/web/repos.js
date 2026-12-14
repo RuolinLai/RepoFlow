@@ -1,10 +1,11 @@
 // Repo documents seen so far. A card opened from the feed is already here,
 // so the detail page needs no second Firestore read.
 // A repo found by search but not in the pool is built from GitHub's data
-// (external: true): no cover, no translation, and it can't be liked or saved,
-// because those rules want the repo in the pool.
+// (external: true): the README's first picture as its cover (withReadmeCover),
+// no translation. Opening it asks the daily job to add it to the pool (requests.js).
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { extractImages, firstCover } from '../extract/index.js';
 
 const cache = new Map();
 
@@ -62,8 +63,32 @@ async function fetchFromGitHub(id) {
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GitHub ${res.status}`);
-  const repo = fromGitHub(await res.json());
+  const repo = await withReadmeCover(fromGitHub(await res.json()));
   remember(repo);
+  return repo;
+}
+
+/**
+ * Give a repo outside the pool the first picture of its README as a cover.
+ * Reads raw.githubusercontent.com (no API quota); gives up quietly after a few seconds.
+ */
+export async function withReadmeCover(repo) {
+  if (repo.cover) return repo;
+  const [owner, name] = repo.fullName.split('/');
+  for (const path of ['README.md', 'readme.md']) {
+    try {
+      const res = await fetch(`https://raw.githubusercontent.com/${owner}/${name}/${encodeURIComponent(repo.branch)}/${path}`, {
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!res.ok) continue;
+      repo.readmePath = path;
+      const cover = firstCover(extractImages(await res.text(), { owner, repo: name, branch: repo.branch, readmePath: path }));
+      if (cover) repo.cover = { ...cover, source: 'first' };
+      break;
+    } catch {
+      break; // slow or blocked: the template cover is fine
+    }
+  }
   return repo;
 }
 

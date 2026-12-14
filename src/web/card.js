@@ -3,6 +3,7 @@
 import { templateCover } from './template-cover.js';
 import { t, contentLang } from './i18n.js';
 import { repoHref } from './router.js';
+import { coverSizeOk } from '../extract/cover.js';
 
 export function formatStars(n) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`;
@@ -49,9 +50,27 @@ export function createCard(repo, onResize) {
     img.loading = 'lazy';
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
-    // The ratio is known before the image loads, so the layout never jumps.
-    img.style.aspectRatio = String(Math.min(Math.max(repo.cover.aspectRatio, 0.75), 2.4));
-    img.addEventListener('error', () => { img.replaceWith(templateCover(repo)); onResize(); }, { once: true });
+    const fit = ratio => String(Math.min(Math.max(ratio, 0.75), 2.4));
+    const giveUp = () => {
+      repo.cover = null; // the detail page then uses the template too
+      img.replaceWith(templateCover(repo));
+      onResize();
+    };
+    img.addEventListener('error', giveUp, { once: true });
+    if (repo.cover.aspectRatio) {
+      // The ratio is known before the image loads, so the layout never jumps.
+      img.style.aspectRatio = fit(repo.cover.aspectRatio);
+    } else {
+      // A search result's first README picture: its size is known only once it loads.
+      img.style.aspectRatio = '1.6';
+      img.addEventListener('load', () => {
+        const { naturalWidth: w, naturalHeight: h } = img;
+        if (!coverSizeOk(w, h)) return giveUp();
+        repo.cover.aspectRatio = Math.round((w / h) * 1000) / 1000;
+        img.style.aspectRatio = fit(repo.cover.aspectRatio);
+        onResize();
+      }, { once: true });
+    }
     coverBox.append(img);
   } else {
     coverBox.append(templateCover(repo));

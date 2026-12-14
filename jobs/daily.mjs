@@ -5,6 +5,8 @@
   Run:  npm run daily                    writes to Firestore (needs service-account.json)
         npm run daily -- --dry           writes to scripts/out/pool.json instead
         npm run daily -- --backfill 300  only classic projects (jobs/sources.js), up to 300 new ones
+  Inclusion requests (requests/{id}, written when a reader opens a repo found by
+  search) are handled first, up to --requests N (default 200).
   Options: --trending N  --rising N   how many of each to save at most (default 150 / 100, 0 with --backfill)
 
   New summaries are translated to English only; Chinese is filled in by step 4 on
@@ -25,6 +27,7 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : def; };
 const DRY = args.includes('--dry');
 const N_CLASSIC = opt('backfill', 0);
+const N_REQUESTS = opt('requests', 200);
 const N_TRENDING = opt('trending', N_CLASSIC ? 0 : 150);
 const N_RISING = opt('rising', N_CLASSIC ? 0 : 100);
 const EMAIL = process.env.MYMEMORY_EMAIL || '';
@@ -158,9 +161,36 @@ async function processRepo({ repo, source }) {
 const store = await openStore({ dry: DRY });
 log(`RepoFlow daily job · store: ${store.name} · GitHub token: ${gh.hasToken ? 'yes' : 'NO (60 calls/hour)'} · MyMemory email: ${EMAIL ? 'yes' : 'no'}\n`);
 
-const found = await candidates();
 const rejected = {};
 const reject = (r, why) => { rejected[why.replace(/\d+/g, 'N')] = (rejected[why.replace(/\d+/g, 'N')] || 0) + 1; log(`  - ${r.repo.full_name.padEnd(45)} ${why}`); };
+
+// ---------- Inclusion requests (DESIGN.md 2.4) ----------
+// A reader opened these: no per-owner cap, but the same filters as everything else.
+let fromRequests = 0;
+const requests = await store.requests(N_REQUESTS);
+if (requests.length) log(`${requests.length} inclusion requests`);
+for (const id of requests) {
+  try {
+    if ((await store.existing([id])).has(id)) { await store.finishRequest(id, 'already handled'); continue; }
+    const cut = id.indexOf('__');
+    const repo = await gh.fetchRepo(`${id.slice(0, cut)}/${id.slice(cut + 2)}`);
+    const c = { repo, source: 'search' };
+    if (!repo) { await store.finishRequest(id, 'not on GitHub'); continue; }
+    if (repoId(repo.full_name) !== id) { await store.finishRequest(id, `renamed to ${repo.full_name}`); continue; }
+    const pre = rejectRepo(repo);
+    const r = pre ? { reject: pre } : await processRepo(c);
+    if (r.reject) { reject(c, r.reject); await store.skip(id, r.reject); await store.finishRequest(id, r.reject); continue; }
+    await store.save(id, r.doc);
+    await store.finishRequest(id);
+    fromRequests++;
+    log(`  + ${repo.full_name.padEnd(45)} search   cover ${r.doc.cover ? r.doc.cover.source : '—'}`);
+  } catch (e) {
+    if (/rate limit/.test(e.message)) { log(`\n! ${e.message}. Stopping early.`); break; }
+    log(`  ! request ${id}: ${e.message.slice(0, 80)}`); // left for tomorrow
+  }
+}
+
+const found = await candidates();
 
 // Cheap filters first, then one repo per owner, then skip what the pool already has.
 let list = found.filter(c => { const why = rejectRepo(c.repo); if (why) reject(c, why); return !why; });
@@ -219,7 +249,7 @@ const top = [...entries].sort((a, b) => b.score - a.score).slice(0, 3).map(e => 
 log(`\nFeed index: ${entries.length} repos, ${[...byRepo.values()].flat().length} reactions · top: ${top}`);
 await store.close();
 
-log(`\nSaved ${saved.trending} trending + ${saved.rising} rising + ${saved.classic} classic · GitHub API calls ${gh.callsMade} · translated ${translatedChars} chars`);
+log(`\nSaved ${fromRequests} requested + ${saved.trending} trending + ${saved.rising} rising + ${saved.classic} classic · GitHub API calls ${gh.callsMade} · translated ${translatedChars} chars`);
 log('Rejected:', rejected);
 if (emailWasRejected()) {
   log('\n!! MyMemory rejected MYMEMORY_EMAIL ("INVALID EMAIL"), so translation ran at the lower no-email limit.');

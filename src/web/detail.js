@@ -17,6 +17,7 @@ import { onUser, requireUser } from './auth.js';
 import { reactionsFor, setReaction } from './reactions.js';
 import { toast } from './toast.js';
 import { markOpened } from './history.js';
+import { requestInclusion } from './requests.js';
 import { t, relativeTime } from './i18n.js';
 
 const SPY_OFFSET = 120; // a section counts as "current" once its heading is this close to the top
@@ -51,6 +52,7 @@ export function createDetail() {
     }
     document.title = `${repo.name} · RepoFlow`;
     if (!repo.external) markOpened(repo.id); // an interest signal for the home feed
+    else requestInclusion(repo.id); // not in the pool yet: ask the daily job to add it
 
     const facts = el('div', 'facts');
     facts.hidden = true;
@@ -224,8 +226,8 @@ function hero(repo, fromHome, signal) {
     actions.append(dl);
   }
   actions.append(link(repo.url, 'btn ghost', t('openGithub')));
-  // Likes and saves need the repo in the pool (firestore.rules).
-  if (!repo.external) actions.append(...reactionButtons(repo.id, signal));
+  // Likes and saves need the repo in the pool, or a request for it (firestore.rules).
+  actions.append(...reactionButtons(repo.id, signal, repo.external));
   info.append(actions);
 
   const inner = el('div', 'wrap hero-inner');
@@ -240,7 +242,7 @@ function hero(repo, fromHome, signal) {
  * Two toggles. Signed out, a click asks to sign in first. The button flips at once
  * and flips back if the write fails.
  */
-function reactionButtons(repoId, signal) {
+function reactionButtons(repoId, signal, external = false) {
   const kinds = [
     { kind: 'likes', off: t('like'), on: t('liked'), icon: ['♡', '♥'] },
     { kind: 'saves', off: t('save'), on: t('savedOne'), icon: ['☆', '★'] },
@@ -287,6 +289,7 @@ function reactionButtons(repoId, signal) {
       state[kind] = on;
       paint();
       try {
+        if (external) await requestInclusion(repoId); // the rules check the request exists
         await setReaction(uid, kind, repoId, on);
       } catch (e) {
         state[kind] = !on;

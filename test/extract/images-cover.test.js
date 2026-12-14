@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { extractImages, resolveUrl } from '../../src/extract/images.js';
-import { chooseCover } from '../../src/extract/cover.js';
+import { chooseCover, firstCover, coverSizeOk } from '../../src/extract/cover.js';
 import { imageSize } from '../../src/extract/image-size.js';
 
 const ctx = { owner: 'me', repo: 'app', branch: 'main' };
@@ -78,4 +78,24 @@ test('imageSize reads PNG and GIF headers', () => {
   new DataView(gif.buffer).setUint16(6, 640, true);
   new DataView(gif.buffer).setUint16(8, 480, true);
   assert.deepEqual(imageSize(gif), { w: 640, h: 480 });
+});
+
+test('firstCover: the first picture, skipping logos, QR codes and icons', () => {
+  const md = [
+    '<img src="logo.png" width="120">',
+    '![QR code](qq-group.png)',
+    '<img src="tiny.png" width="64">',
+    '![](docs/main-window.png)',
+    '![](docs/second.png)',
+  ].join('\n\n');
+  const imgs = extractImages(md, { owner: 'o', repo: 'r', branch: 'main' });
+  assert.deepEqual(firstCover(imgs), { url: 'https://raw.githubusercontent.com/o/r/main/docs/main-window.png' });
+  assert.equal(firstCover(extractImages('![logo](logo.png)', { owner: 'o', repo: 'r' })), null);
+});
+
+test('coverSizeOk uses the cover size rules', () => {
+  assert.ok(coverSizeOk(1280, 800));
+  assert.ok(!coverSizeOk(200, 150));   // too small
+  assert.ok(!coverSizeOk(1600, 300));  // banner
+  assert.ok(!coverSizeOk(400, 1200));  // long strip
 });

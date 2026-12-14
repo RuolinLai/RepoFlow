@@ -47,6 +47,9 @@ export async function fetchReadme(repo) {
   return { text: '', path: 'README.md' };
 }
 
+/** One repo by "owner/name" (any case), or null if it does not exist. */
+export const fetchRepo = fullName => api(`/repos/${fullName.split('/').map(encodeURIComponent).join('/')}`);
+
 export const fetchUser = login => api(`/users/${encodeURIComponent(login)}`);
 
 const INSTALLERS = [

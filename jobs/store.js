@@ -65,6 +65,17 @@ async function openFirestore() {
     async updateSummary(id, summary) {
       await repos.doc(id).update({ summary });
     },
+    /** Inclusion requests not handled yet (requests/{id} without `done`), oldest first. */
+    async requests(max) {
+      const snap = await db.collection('requests').orderBy('at').get();
+      return snap.docs.filter(d => !d.get('done')).slice(0, max).map(d => d.id);
+    },
+    /** Added to the pool: the request goes. Turned down: kept, so likes on it stay allowed. */
+    async finishRequest(id, why = null) {
+      const ref = db.collection('requests').doc(id);
+      if (why) await ref.update({ done: why });
+      else await ref.delete();
+    },
     /** Every repo in the pool, with what the ranking needs; addedAt in ms. */
     async allRepos() {
       const snap = await repos.select(...RANK_FIELDS).get();
@@ -115,6 +126,8 @@ async function openDryStore() {
       return Object.entries(pool).map(([id, d]) => ({ id, ...d, addedAt: Date.parse(d.fetchedAt) || Date.now() }));
     },
     async reactions() { return []; },
+    async requests() { return []; },
+    async finishRequest() {},
     async writeFeed(entries) { feed = chunks(entries); },
     async close() {
       await mkdir(new URL('.', DRY_FILE), { recursive: true });

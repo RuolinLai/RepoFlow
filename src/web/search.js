@@ -1,11 +1,12 @@
 // Search (DESIGN.md 2.4). GitHub's search finds any public repo; the ones already
 // in the pool come first, with their cover and translated summary. The others
-// get a template cover and GitHub's own description, and open in the detail page
-// straight from GitHub's data (src/web/repos.js fromGitHub).
+// get their README's first picture as a cover (or a template cover) and GitHub's
+// own description, and open in the detail page straight from GitHub's data
+// (src/web/repos.js fromGitHub); opening one asks for it to join the pool.
 // Unsigned GitHub search allows 10 searches a minute per visitor.
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
-import { getRepo, remember, fromGitHub } from './repos.js';
+import { getRepo, remember, fromGitHub, withReadmeCover } from './repos.js';
 import { t } from './i18n.js';
 
 const PER_PAGE = 30;
@@ -46,7 +47,8 @@ export function createSearch() {
       const pooled = await Promise.all(found.map(r => getRepo(r.id, { poolOnly: true }).catch(() => null)));
       if (n !== loadId) return;
       const inPool = pooled.filter(Boolean);
-      const rest = found.filter((r, i) => !pooled[i]);
+      const rest = await Promise.all(found.filter((r, i) => !pooled[i]).map(withReadmeCover));
+      if (n !== loadId) return;
       for (const r of rest) remember(r);
       for (const repo of [...inPool, ...rest]) grid.append(createCard(repo, relayout));
       relayout();

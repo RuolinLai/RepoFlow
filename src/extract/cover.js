@@ -35,6 +35,23 @@ export function isGalleryImage(c) {
 }
 const ICON_WIDTH = 120;
 
+/**
+ * A quick cover for a repo outside the pool (search results, DESIGN.md 2.4): the
+ * first picture in the README, skipping logos, QR codes and icons. No size is
+ * known yet: the card checks it when the image loads (coverSizeOk).
+ * @returns {{ url: string } | null}
+ */
+export function firstCover(candidates) {
+  const c = candidates.find(isGalleryImage);
+  return c ? { url: c.url } : null;
+}
+
+/** Whether a loaded image is big enough and not a banner or a strip, by the cover rules. */
+export function coverSizeOk(w, h) {
+  const ratio = w / h;
+  return w >= MIN_WIDTH && ratio >= MIN_RATIO && ratio <= MAX_RATIO;
+}
+
 /** Score from the name and position only, used to decide which images to measure first. */
 export function nameScore(c) {
   const w = words(c);

@@ -3,7 +3,7 @@
 
 export { extractSummary } from './summary.js';
 export { extractImages, resolveUrl, isBadge } from './images.js';
-export { chooseCover, coverScore, nameScore, isGalleryImage } from './cover.js';
+export { chooseCover, coverScore, nameScore, isGalleryImage, firstCover, coverSizeOk } from './cover.js';
 export { imageSize, probeImage } from './image-size.js';
 export { buildToc } from './toc.js';
 export { slugify, headingIds } from './markdown.js';

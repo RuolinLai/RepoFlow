@@ -33,7 +33,19 @@ service cloud.firestore {
       allow create, update: if isOwner() && kind in ['likes', 'saves']
         && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt == request.time
-        && exists(/databases/$(database)/documents/repos/$(repoId));
+        && (exists(/databases/$(database)/documents/repos/$(repoId))
+            || exists(/databases/$(database)/documents/requests/$(repoId)));
+    }
+
+    // Inclusion requests (DESIGN.md 2.4): opening a repo outside the pool asks the
+    // daily job to add it. Anyone may create one, holding only the server's time,
+    // for an id shaped like owner__name; nobody can read, change or delete them
+    // here. The job checks every request against GitHub and the usual filters.
+    match /requests/{repoId} {
+      allow create: if repoId.size() <= 150
+        && repoId.matches('^[a-z0-9][a-z0-9-]*__[a-z0-9._-]+$')
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
     }
 
     // Everything else is closed until its phase adds a rule.
