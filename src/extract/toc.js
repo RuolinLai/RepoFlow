@@ -1,4 +1,4 @@
-// Table of contents (DESIGN.md 2.2): the README's headings become the
+// Table of contents: the README's headings become the
 // "chapter list" in the detail page's left column.
 
 import { stripCode, toPlainText, headingIds } from './markdown.js';

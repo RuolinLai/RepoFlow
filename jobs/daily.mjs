@@ -1,5 +1,5 @@
 /*
-  Daily job (DESIGN.md 6.1): find new repos, filter spam, extract summary and
+  Daily job: find new repos, filter spam, extract summary and
   cover, translate the summary, save to the pool.
 
   Run:  npm run daily                    writes to Firestore (needs service-account.json)
@@ -164,7 +164,7 @@ log(`RepoFlow daily job · store: ${store.name} · GitHub token: ${gh.hasToken ?
 const rejected = {};
 const reject = (r, why) => { rejected[why.replace(/\d+/g, 'N')] = (rejected[why.replace(/\d+/g, 'N')] || 0) + 1; log(`  - ${r.repo.full_name.padEnd(45)} ${why}`); };
 
-// ---------- Inclusion requests (DESIGN.md 2.4) ----------
+// ---------- Inclusion requests ----------
 // A reader opened these: no per-owner cap, but the same filters as everything else.
 let fromRequests = 0;
 const requests = await store.requests(N_REQUESTS);
@@ -227,7 +227,7 @@ for (const { id, summary } of await store.untranslated(500)) {
 }
 if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
 
-// ---------- 5. Scores and the feed index (DESIGN.md 3.2, 3.3) ----------
+// ---------- 5. Scores and the feed index ----------
 // Every repo's expected score from its likes and saves, and one small entry per
 // repo that the website ranks the home feed from.
 const now = Date.now();

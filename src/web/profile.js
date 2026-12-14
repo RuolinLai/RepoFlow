@@ -1,4 +1,4 @@
-// Profile (DESIGN.md 2.3): who is signed in, and the repos they saved or liked,
+// Profile: who is signed in, and the repos they saved or liked,
 // newest first, as the same cards as the home feed. Two tabs: #/me and #/me/likes.
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';

@@ -1,4 +1,4 @@
-// Channels on the home page (DESIGN.md 10: which categories). A repo is put in a
+// Channels on the home page. A repo is put in a
 // channel by rules on its GitHub topics, language, name and summary; no AI.
 // One repo can be in several channels. "For you" (all) is not a rule.
 // Pure functions, no DOM, so they can be unit-tested.

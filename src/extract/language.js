@@ -1,4 +1,4 @@
-// Language detection by rules (DESIGN.md 5): which language a piece of text
+// Language detection by rules: which language a piece of text
 // is in, so the translator knows what to translate from. No dependencies, so
 // it runs the same in the daily job and in the browser.
 //

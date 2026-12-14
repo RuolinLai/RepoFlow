@@ -11,7 +11,7 @@ const KEY_FILE = new URL('../service-account.json', import.meta.url);
 const DRY_FILE = new URL('../scripts/out/pool.json', import.meta.url);
 const DRY_FEED = new URL('../scripts/out/feed.json', import.meta.url);
 
-// The feed index (DESIGN.md 3.3) is split into documents of this many entries,
+// The feed index is split into documents of this many entries,
 // to stay well under Firestore's 1 MiB per document.
 export const FEED_CHUNK = 1500;
 const chunks = list => Array.from({ length: Math.ceil(list.length / FEED_CHUNK) }, (_, i) => list.slice(i * FEED_CHUNK, (i + 1) * FEED_CHUNK));

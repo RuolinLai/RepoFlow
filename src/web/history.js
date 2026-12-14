@@ -1,5 +1,5 @@
 // What this reader has opened and seen, kept in the browser (localStorage), so the
-// home feed can follow their interests even before they sign in (DESIGN.md 3.3).
+// home feed can follow their interests even before they sign in.
 //   opened: detail pages they opened → interest signal
 //   seen:   cards fully on screen for over a second → shown after unseen ones for a week
 const OPENED = 'repoflow.opened';

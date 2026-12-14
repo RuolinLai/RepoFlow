@@ -1,4 +1,4 @@
-// Interface and content language (DESIGN.md 2.5).
+// Interface and content language.
 
 const STRINGS = {
   zh: {

@@ -1,4 +1,4 @@
-// README translation on the detail page (DESIGN.md section 5), tried in order:
+// README translation on the detail page, tried in order:
 //   1. a translation the daily job already saved in Firestore
 //   2. Chrome's built-in Translator (on the user's computer, no limit)
 //   3. MyMemory (other browsers; limited per IP, so only the first part)

@@ -1,4 +1,4 @@
-// Summary extraction (DESIGN.md 4.1): skip the badges, logos, navigation,
+// Summary extraction: skip the badges, logos, navigation,
 // tables of contents and install commands at the top of a README and take the
 // first real paragraph. Fall back to the repo's About line.
 

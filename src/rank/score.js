@@ -1,4 +1,4 @@
-// Expected score (DESIGN.md 3.2): how much a repo deserves to be shown.
+// Expected score: how much a repo deserves to be shown.
 // Computed by the daily job for every repo in the pool. Pure functions, unit-tested.
 //
 //   score = Σ reactions  weight(kind) × ½^(days since the reaction / 30)

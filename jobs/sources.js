@@ -1,4 +1,4 @@
-// Where classic projects come from (DESIGN.md 3.1 "分类经典"): well-known, still
+// Where classic projects come from: well-known, still
 // maintained projects in each channel, whatever their age. Used by
 // `npm run daily -- --backfill N`. Pure data and functions, unit-tested.
 

@@ -1,4 +1,4 @@
-// Template cover (DESIGN.md 2.1): for repos without a good image, a cover
+// Template cover: for repos without a good image, a cover
 // made from the project name and its language's color. Most ordinary repos
 // end up here, so it has to look intentional, not like a placeholder.
 

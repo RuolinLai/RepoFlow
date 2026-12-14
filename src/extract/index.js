@@ -1,4 +1,4 @@
-// Rule-based content extraction from a README (DESIGN.md section 4).
+// Rule-based content extraction from a README.
 // Used by the daily GitHub Actions job and by the website for search results.
 
 export { extractSummary } from './summary.js';

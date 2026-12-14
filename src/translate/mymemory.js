@@ -1,4 +1,4 @@
-// MyMemory translation (DESIGN.md section 5). The only file that knows about
+// MyMemory translation. The only file that knows about
 // MyMemory: swapping in a paid service later means replacing this file.
 //
 // Limits: about 5,000 characters a day without an email, about 50,000 with one.

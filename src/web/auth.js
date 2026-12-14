@@ -1,4 +1,4 @@
-// Sign-in (DESIGN.md 2.3): Google accounts through Firebase Auth.
+// Sign-in: Google accounts through Firebase Auth.
 // Reading the pool needs no account; liking, saving and commenting do.
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 import { app } from '../firebase.js';

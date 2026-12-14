@@ -37,7 +37,7 @@ service cloud.firestore {
             || exists(/databases/$(database)/documents/requests/$(repoId)));
     }
 
-    // Inclusion requests (DESIGN.md 2.4): opening a repo outside the pool asks the
+    // Inclusion requests: opening a repo outside the pool asks the
     // daily job to add it. Anyone may create one, holding only the server's time,
     // for an id shaped like owner__name; nobody can read, change or delete them
     // here. The job checks every request against GitHub and the usual filters.

@@ -1,4 +1,4 @@
-// Chrome's built-in Translator and LanguageDetector APIs (DESIGN.md section 5):
+// Chrome's built-in Translator and LanguageDetector APIs:
 // they run on the user's own computer, with no quota. Desktop Chrome 138+;
 // other browsers do not have them. The only file that knows about these APIs.
 

@@ -1,4 +1,4 @@
-// Cover selection (DESIGN.md 4.2 steps 3-6): measure the candidate images,
+// Cover selection: measure the candidate images,
 // prefer screenshots and demos, avoid logos and text banners. Returns null
 // when nothing is good enough, and the card then gets a template cover.
 
@@ -22,7 +22,7 @@ function words(c) {
 }
 
 /**
- * Whether an image belongs in the reader's gallery (DESIGN.md 2.2). Looser than
+ * Whether an image belongs in the reader's gallery. Looser than
  * the cover rules: charts and diagrams are fine to look at on the detail page,
  * but logos, QR codes and small icons are not pictures of the project.
  */
@@ -36,7 +36,7 @@ export function isGalleryImage(c) {
 const ICON_WIDTH = 120;
 
 /**
- * A quick cover for a repo outside the pool (search results, DESIGN.md 2.4): the
+ * A quick cover for a repo outside the pool (search results): the
  * first picture in the README, skipping logos, QR codes and icons. No size is
  * known yet: the card checks it when the image loads (coverSizeOk).
  * @returns {{ url: string } | null}

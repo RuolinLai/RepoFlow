@@ -1,4 +1,4 @@
-// The reader (DESIGN.md 2.2): turns a README into a clean page for people who
+// The reader: turns a README into a clean page for people who
 // are not developers. Markdown goes through marked, then DOMPurify, then a set
 // of rules that remove what only developers need.
 //

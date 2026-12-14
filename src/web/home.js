@@ -1,4 +1,4 @@
-// Home page (DESIGN.md 2.1): a row of channels, then an endless masonry feed of repo cards.
+// Home page: a row of channels, then an endless masonry feed of repo cards.
 import { createFeed } from './feed.js';
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
@@ -18,7 +18,7 @@ export function createHome() {
   const relayout = masonryGrid(grid);
 
   // ---------- seen cards ----------
-  // A card fully on screen for over a second counts as seen (DESIGN.md 3.2): the
+  // A card fully on screen for over a second counts as seen: the
   // next visit shows it after the ones not seen yet.
   const timers = new Map();
   const seenObserver = new IntersectionObserver(entries => {

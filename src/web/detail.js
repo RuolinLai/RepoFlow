@@ -1,4 +1,4 @@
-// Detail page (DESIGN.md 2.2), "magazine" layout:
+// Detail page, "magazine" layout:
 //   hero      blurred cover behind the site name, cover, title, stars / updated / owner,
 //             buttons (download, GitHub, like, save)
 //   facts     how hard it is to start, where it runs, programming language

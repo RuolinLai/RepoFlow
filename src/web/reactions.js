@@ -1,4 +1,4 @@
-// Likes and saves (DESIGN.md 2.3, 6.3):
+// Likes and saves:
 //   users/{uid}/likes/{repoId}   { createdAt }
 //   users/{uid}/saves/{repoId}   { createdAt }
 // One document per reaction, so undoing is a delete and a user can't like twice.

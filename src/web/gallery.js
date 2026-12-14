@@ -1,4 +1,4 @@
-// "界面预览" (detail page, DESIGN.md 2.2 and §7): lays out the README's pictures
+// "界面预览" (detail page): lays out the README's pictures
 // by how many there are and whether they are mostly phone screenshots.
 //
 //   0             nothing

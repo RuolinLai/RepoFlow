@@ -1,4 +1,4 @@
-// Search (DESIGN.md 2.4). GitHub's search finds any public repo; the ones already
+// Search. GitHub's search finds any public repo; the ones already
 // in the pool come first, with their cover and translated summary. The others
 // get their README's first picture as a cover (or a template cover) and GitHub's
 // own description, and open in the detail page straight from GitHub's data

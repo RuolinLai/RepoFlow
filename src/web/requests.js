@@ -1,4 +1,4 @@
-// Inclusion requests (DESIGN.md 2.4): opening a repo that is not in the pool writes
+// Inclusion requests: opening a repo that is not in the pool writes
 // requests/{repoId} { at }. The daily job picks it up, runs the usual extraction,
 // filters and translation, and adds it to the pool. Until then the request is
 // what lets readers like and save it (firestore.rules).

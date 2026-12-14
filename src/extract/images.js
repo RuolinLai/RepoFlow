@@ -1,4 +1,4 @@
-// Image extraction (DESIGN.md 4.2 steps 1-3): find every image in a README,
+// Image extraction: find every image in a README,
 // turn relative paths into full URLs and drop badges and icons.
 
 import { stripCode, refDefs } from './markdown.js';

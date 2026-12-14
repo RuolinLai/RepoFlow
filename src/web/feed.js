@@ -1,4 +1,4 @@
-// The home feed (DESIGN.md 3.3). The daily job writes a small index of the whole
+// The home feed. The daily job writes a small index of the whole
 // pool (feed/{n}); this file reads it once, ranks it for this reader with
 // src/rank/mix.js, then fetches the cards a page at a time, in that order.
 // If the index can't be read, the feed falls back to the pool ordered by stars.

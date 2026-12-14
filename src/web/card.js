@@ -1,4 +1,4 @@
-// A feed card (DESIGN.md 2.1): cover, name, summary, owner and stars.
+// A feed card: cover, name, summary, owner and stars.
 // The language appears on hover.
 import { templateCover } from './template-cover.js';
 import { t, contentLang } from './i18n.js';

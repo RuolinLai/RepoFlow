@@ -1,4 +1,4 @@
-// Which repos get into the pool (DESIGN.md 3.1). Pure functions, unit-tested.
+// Which repos get into the pool. Pure functions, unit-tested.
 
 const DAY = 864e5;
 export const MIN_ACCOUNT_AGE_DAYS = 30;

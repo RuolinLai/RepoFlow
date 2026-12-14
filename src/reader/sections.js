@@ -1,4 +1,4 @@
-// README sections (detail page, DESIGN.md 2.2): cuts the rendered README into
+// README sections (detail page): cuts the rendered README into
 // its top-level sections and gives the familiar ones a standard place.
 //
 //   intro     text before the first heading, or an "About" / "Introduction" section

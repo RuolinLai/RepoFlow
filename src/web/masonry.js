@@ -1,4 +1,4 @@
-// Masonry layout (DESIGN.md section 7, greedy algorithm):
+// Masonry layout (greedy algorithm):
 // each card goes into the column that is currently shortest.
 // Pure functions, no DOM, so they can be unit-tested.
 

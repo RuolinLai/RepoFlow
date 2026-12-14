@@ -1,4 +1,4 @@
-// Home feed mix (DESIGN.md 3.3): in the browser, from the feed index the daily job
+// Home feed mix: in the browser, from the feed index the daily job
 // writes (feed/{n}: one small entry per repo). Pure functions, unit-tested.
 //
 //   60% interest  repos like the ones this reader liked, saved or opened (cosine similarity)

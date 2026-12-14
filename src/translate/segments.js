@@ -1,5 +1,5 @@
-// Splits a rendered README into pieces of text to translate (DESIGN.md 5:
-// only prose; code, commands and link targets are never translated).
+// Splits a rendered README into pieces of text to translate: only prose;
+// code, commands and link targets are never translated.
 //
 // A paragraph with only plain text and bold/italic is translated in one piece,
 // which gives the best sentences. A paragraph that also holds links or inline
