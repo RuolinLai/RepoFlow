@@ -1,5 +1,5 @@
 :root {
-  --bg: #f5f4f0;
+  --bg: #ffffff;
   --card: #ffffff;
   --text: #1d1d1b;
   --muted: #6e6d68;
@@ -20,7 +20,7 @@ button { font: inherit; }
 [hidden] { display: none !important; }
 
 /* ---------- layout: sidebar + main column ---------- */
-:root { --side: 248px; --pill-bg: #ebe9e3; }
+:root { --side: 248px; --pill-bg: #f2f2f0; }
 .side {
   position: fixed; inset: 0 auto 0 0; z-index: 20; width: var(--side);
   display: flex; flex-direction: column; gap: 28px;
@@ -76,7 +76,7 @@ button { font: inherit; }
   position: sticky; top: 0; z-index: 10;
   display: flex; justify-content: center;
   padding: 18px clamp(16px, 3vw, 40px) 12px;
-  background: rgb(245 244 240 / .9);
+  background: rgb(255 255 255 / .92);
   backdrop-filter: blur(12px);
 }
 .search-box { position: relative; width: min(600px, 100%); }
@@ -148,7 +148,7 @@ button { font: inherit; }
 .card.placed { opacity: 1; transition: opacity .3s, transform .35s cubic-bezier(.2, .8, .2, 1); }
 .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 16px; }
 
-.cover { position: relative; overflow: hidden; border-radius: 16px; background: #ebe9e3; isolation: isolate; }
+.cover { position: relative; overflow: hidden; border-radius: 16px; background: #f0f0ee; isolation: isolate; }
 .cover img { display: block; width: 100%; object-fit: cover; }
 .cover::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
@@ -317,10 +317,10 @@ button { font: inherit; }
 
 /* 界面预览: layout chosen by src/web/gallery.js */
 .gallery { display: grid; gap: 8px; }
-.tile { position: relative; display: block; padding: 0; border: 0; overflow: hidden; border-radius: 4px; background: #e9e7e0; cursor: zoom-in; }
+.tile { position: relative; display: block; padding: 0; border: 0; overflow: hidden; border-radius: 4px; background: #f0f0ee; cursor: zoom-in; }
 .tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.g-one .tile { display: grid; place-items: center; max-height: 560px; background: #ecebe5; }
+.g-one .tile { display: grid; place-items: center; max-height: 560px; background: #f4f4f2; }
 .g-one .tile img { width: auto; max-width: 100%; max-height: 560px; object-fit: contain; }
 .g-row { display: flex; }
 .g-row .tile { flex: var(--r) 1 0; aspect-ratio: var(--r); min-width: 0; }
@@ -451,7 +451,7 @@ button { font: inherit; }
   :root { --side: 0px; }
   .side {
     inset: auto 0 0 0; width: auto; height: 60px; flex-direction: row; justify-content: space-around; gap: 0;
-    padding: 6px 12px; overflow: visible; background: rgb(245 244 240 / .95); backdrop-filter: blur(12px);
+    padding: 6px 12px; overflow: visible; background: rgb(255 255 255 / .96); backdrop-filter: blur(12px);
     border-top: 1px solid var(--line);
   }
   .brand, .side-account, .side-foot { display: none; }
