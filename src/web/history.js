@@ -1,7 +1,13 @@
 // What this reader has opened and seen, kept in the browser (localStorage), so the
 // home feed can follow their interests even before they sign in.
-//   opened: detail pages they opened → interest signal
+//   opened: detail pages they opened → interest signal, and the profile's History tab
 //   seen:   cards fully on screen for over a second → shown after unseen ones for a week
+// Signed in, an opened page is also kept on the account, users/{uid}/history/{repoId}
+// { openedAt }, so the History tab follows them to other browsers.
+import { doc, setDoc, serverTimestamp, collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { db } from '../firebase.js';
+import { knownUser } from './auth.js';
+
 const OPENED = 'repoflow.opened';
 const SEEN = 'repoflow.seen';
 const MAX_OPENED = 200;
@@ -16,11 +22,42 @@ function write(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* full or blocked: history is optional */ }
 }
 
-/** Ids of detail pages opened, newest first. */
-export const openedIds = () => read(OPENED, []);
+/**
+ * Detail pages opened in this browser, newest first, as [id, time] pairs.
+ * Older versions kept bare ids; those count as opened at time 0.
+ */
+function openedHere() {
+  return read(OPENED, []).map(e => (typeof e === 'string' ? [e, 0] : e));
+}
+
+/** Ids of detail pages opened in this browser, newest first. */
+export const openedIds = () => openedHere().map(([id]) => id);
 
 export function markOpened(id) {
-  write(OPENED, [id, ...openedIds().filter(x => x !== id)].slice(0, MAX_OPENED));
+  const now = Date.now();
+  write(OPENED, [[id, now], ...openedHere().filter(([x]) => x !== id)].slice(0, MAX_OPENED));
+  // Opened straight from a link, the session may still be restoring: wait for it.
+  knownUser()
+    .then(user => user && setDoc(doc(db, 'users', user.uid, 'history', id), { openedAt: serverTimestamp() }))
+    .catch(e => console.warn('history not saved to the account', e));
+}
+
+/**
+ * The History tab: ids opened in this browser and, signed in, on the account,
+ * merged by their latest opening, newest first.
+ * @param {{ uid: string } | null} user
+ */
+export async function historyIds(user) {
+  const latest = new Map(openedHere());
+  if (user) {
+    const snap = await getDocs(query(collection(db, 'users', user.uid, 'history'),
+      orderBy('openedAt', 'desc'), limit(MAX_OPENED)));
+    for (const d of snap.docs) {
+      const at = d.get('openedAt')?.toMillis?.() ?? Date.now(); // pending write: just now
+      if (at > (latest.get(d.id) ?? -1)) latest.set(d.id, at);
+    }
+  }
+  return [...latest].sort((a, b) => b[1] - a[1]).slice(0, MAX_OPENED).map(([id]) => id);
 }
 
 /** Ids seen in the last week. */

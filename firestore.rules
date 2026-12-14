@@ -24,17 +24,22 @@ service cloud.firestore {
     // Likes and saves: users/{uid}/likes/{repoId}, users/{uid}/saves/{repoId}.
     // Only the signed-in owner reads or writes them. A reaction holds nothing but
     // the server's time, and only for a repo that is in the pool.
+    // History: users/{uid}/history/{repoId}, the same but { openedAt }, pool repos only.
     match /users/{uid}/{kind}/{repoId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == uid;
       }
 
-      allow read, delete: if isOwner() && kind in ['likes', 'saves'];
+      allow read, delete: if isOwner() && kind in ['likes', 'saves', 'history'];
       allow create, update: if isOwner() && kind in ['likes', 'saves']
         && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt == request.time
         && (exists(/databases/$(database)/documents/repos/$(repoId))
             || exists(/databases/$(database)/documents/requests/$(repoId)));
+      allow create, update: if isOwner() && kind == 'history'
+        && request.resource.data.keys().hasOnly(['openedAt'])
+        && request.resource.data.openedAt == request.time
+        && exists(/databases/$(database)/documents/repos/$(repoId));
     }
 
     // Inclusion requests: opening a repo outside the pool asks the
