@@ -1,18 +1,20 @@
-// Detail page (DESIGN.md 2.2): a two-column reader, like a comic's detail
-// page in Mihon. Left: cover, facts, download, table of contents (stays put).
-// Right: the README, cleaned up and translated (scrolls).
-import { renderReadme, ID_PREFIX } from '../reader/render.js';
-import { buildToc } from '../extract/toc.js';
+// Detail page (DESIGN.md 2.2), "magazine" layout:
+//   hero      blurred cover behind the site name, cover, title, stars / updated / owner, buttons
+//   facts     how hard it is to start, where it runs, programming language
+//   preview   the README's pictures, laid out by count (src/web/gallery.js)
+//   reader    the README regrouped into sections (src/reader/sections.js), translated,
+//             with the section list on the right
+import { renderReadme } from '../reader/render.js';
+import { difficulty } from '../extract/difficulty.js';
 import { getRepo } from './repos.js';
 import { templateCover } from './template-cover.js';
-import { formatStars, summaryText } from './card.js';
+import { formatStars } from './card.js';
 import { openLightbox } from './lightbox.js';
+import { measure, renderGallery } from './gallery.js';
 import { setupTranslation } from './reader-translate.js';
 import { t, relativeTime } from './i18n.js';
 
-const MIN_PICTURE = 300;   // same limits as covers (src/extract/cover.js)
-const MIN_GALLERY = 2;     // one picture is already in the text: a gallery would only repeat it
-const SPY_OFFSET = 120;    // a heading counts as "current" once it is this close to the top
+const SPY_OFFSET = 120; // a section counts as "current" once its heading is this close to the top
 
 export function createDetail() {
   const view = document.getElementById('detail');
@@ -26,7 +28,7 @@ export function createDetail() {
     const { signal } = ac;
 
     view.hidden = false;
-    view.replaceChildren(el('p', 'detail-status', t('loading')));
+    view.replaceChildren(hero(null, fromHome), el('p', 'detail-status', t('loading')));
     scrollTo(0, 0);
 
     let repo;
@@ -34,28 +36,36 @@ export function createDetail() {
       repo = await getRepo(id);
     } catch (e) {
       console.error(e);
-      if (!signal.aborted) view.replaceChildren(el('p', 'detail-status', t('error')));
+      if (!signal.aborted) view.replaceChildren(hero(null, fromHome), el('p', 'detail-status', t('error')));
       return;
     }
     if (signal.aborted) return;
     if (!repo) {
-      view.replaceChildren(notFound(id));
+      view.replaceChildren(hero(null, fromHome), notFound(id));
       return;
     }
     document.title = `${repo.name} · RepoFlow`;
 
-    const side = sideColumn(repo, fromHome);
-    const article = el('article', 'reader');
+    const facts = el('div', 'facts');
+    facts.hidden = true;
+    const preview = el('section', 'preview');
+    preview.hidden = true;
+    const gallery = el('div', 'gallery');
+    preview.append(el('h2', 'd-h2', t('preview')), gallery);
     const bar = el('div', 'translate-bar');
     bar.hidden = true;
-    const gallery = el('section', 'gallery');
-    gallery.hidden = true;
     const holder = el('div', 'readme-holder');
     holder.append(el('p', 'detail-status', t('loading')));
-    article.append(bar, gallery, holder);
-    const page = el('div', 'detail-page');
-    page.append(side.root, article);
-    view.replaceChildren(page);
+    const reader = el('article', 'reader');
+    reader.append(bar, holder);
+    const toc = el('nav', 'toc');
+    toc.hidden = true;
+    const cols = el('div', 'd-cols');
+    cols.append(reader, toc);
+    const body = el('div', 'wrap d-body');
+    body.append(facts, preview, cols);
+    view.replaceChildren(hero(repo, fromHome), body);
+    fillFacts(facts, repo, '');
 
     // ---------- README ----------
     const [owner, name] = (repo.fullName || `${repo.owner}/${repo.name}`).split('/');
@@ -74,17 +84,28 @@ export function createDetail() {
       holder.replaceChildren(el('p', 'detail-status', t('noReadme')));
       return;
     }
+    fillFacts(facts, repo, md);
 
-    const codeLabel = (lang, n) => `${lang || t('code')} · ${t('lines', { n })}`;
-    const render = text => renderReadme(text, ctx, { codeLabel }).root;
-    const { root, gallery: pictures } = renderReadme(md, ctx, { codeLabel });
+    const opts = {
+      codeLabel: (lang, n) => `${lang || t('code')} · ${t('lines', { n })}`,
+      sections: { intro: t('intro'), features: t('features'), install: t('install'), devDocs: n => t('devDocs', { n }) },
+    };
+    const render = text => dropCover(renderReadme(text, ctx, opts).root, repo);
+    const { root, gallery: pictures, toc: entries } = renderReadme(md, ctx, opts);
+    dropCover(root, repo);
     holder.replaceChildren(root);
     addCopyButtons(root);
-    fillGallery(gallery, pictures);
+    const spy = sectionList(toc, entries, id => scrollToHeading(holder, id));
 
-    // Table of contents: only entries whose heading is still on the page.
-    const toc = buildToc(md).filter(item => root.querySelector(`#${CSS.escape(ID_PREFIX + item.id)}`));
-    const spy = side.setToc(toc, id => scrollToHeading(holder, id));
+    // ---------- pictures ----------
+    let shown = []; // the pictures the preview kept, for the lightbox
+    measure(pictures).then(images => {
+      if (signal.aborted || !images.length) return;
+      shown = images;
+      renderGallery(gallery, images, i => openLightbox(images, i), n => t('morePictures', { n }));
+      preview.hidden = false;
+      spy.update(holder);
+    });
 
     const refresh = () => {
       addCopyButtons(holder.firstElementChild);
@@ -93,7 +114,7 @@ export function createDetail() {
     };
 
     // ---------- clicks inside the README ----------
-    article.addEventListener('click', e => {
+    reader.addEventListener('click', e => {
       const a = e.target.closest('a[data-anchor]');
       if (a) {
         e.preventDefault();
@@ -102,9 +123,8 @@ export function createDetail() {
       }
       const img = e.target.closest('.readme img');
       if (img && !img.closest('a')) {
-        const list = galleryList(gallery);
-        const i = list.findIndex(p => p.url === img.src);
-        openLightbox(i >= 0 ? list : [{ url: img.src, alt: img.alt }], Math.max(i, 0));
+        const i = shown.findIndex(p => p.url === img.src);
+        openLightbox(i >= 0 ? shown : [{ url: img.src, alt: img.alt }], Math.max(i, 0));
       }
     }, { signal });
 
@@ -131,110 +151,142 @@ export function createDetail() {
   };
 }
 
-// ---------- left column ----------
+// ---------- hero ----------
 
-function sideColumn(repo, fromHome) {
-  const root = el('aside', 'side');
+/** The top block. Without a repo (loading, not found) it is only the bar with the site name and the way back. */
+function hero(repo, fromHome) {
+  const root = el('header', 'hero');
+  const bg = el('div', 'hero-bg');
+  bg.setAttribute('aria-hidden', 'true');
 
-  const back = el('a', 'back', t('back'));
+  const top = el('nav', 'wrap hero-top');
+  const logo = el('a', 'hero-logo', 'RepoFlow');
+  logo.href = '#/';
+  const back = el('a', 'hero-back', t('back'));
   back.href = '#/';
   // Going back keeps the feed's place; a page opened from a shared link has no feed behind it.
   back.addEventListener('click', e => {
     if (fromHome) { e.preventDefault(); history.back(); }
   });
+  top.append(logo, back);
+  root.append(bg, top);
+  if (!repo) {
+    root.classList.add('bare');
+    return root;
+  }
 
-  const cover = el('div', 'side-cover');
+  const cover = el('div', 'hero-cover');
   if (repo.cover?.url) {
     const img = document.createElement('img');
     img.src = repo.cover.url;
     img.alt = '';
     img.referrerPolicy = 'no-referrer';
-    img.style.aspectRatio = String(Math.min(Math.max(repo.cover.aspectRatio || 1.6, 0.75), 2.4));
-    img.addEventListener('error', () => img.replaceWith(templateCover(repo)), { once: true });
+    cover.style.aspectRatio = String(clamp(repo.cover.aspectRatio || 1.6, 1.2, 2.4));
+    img.addEventListener('error', () => {
+      img.replaceWith(templateCover(repo));
+      bg.style.backgroundImage = '';
+      bg.replaceChildren(templateCover(repo));
+    }, { once: true });
     cover.append(img);
+    bg.style.backgroundImage = `url(${JSON.stringify(repo.cover.url)})`;
   } else {
+    // No picture: the template cover's colors make the background.
+    cover.style.aspectRatio = '1.9';
     cover.append(templateCover(repo));
+    bg.append(templateCover(repo));
   }
 
-  const title = el('h1', 'side-title', repo.name);
-  const owner = el('p', 'side-owner', repo.owner || '');
-  const summary = el('p', 'side-summary', summaryText(repo));
-
-  const facts = el('p', 'side-facts');
-  facts.textContent = [
+  const info = el('div', 'hero-info');
+  info.append(el('h1', 'hero-title', repo.name));
+  const meta = el('p', 'hero-meta');
+  for (const s of [
     `★ ${formatStars(repo.stars || 0)}`,
-    repo.language,
     repo.updatedAt && t('updated', { time: relativeTime(repo.updatedAt) }),
-  ].filter(Boolean).join('  ·  ');
+    repo.owner,
+  ]) if (s) meta.append(el('span', '', s));
+  info.append(meta);
 
-  const topics = el('div', 'topics');
-  for (const topic of (repo.topics || []).slice(0, 6)) topics.append(el('span', 'topic', topic));
-
-  const actions = el('div', 'side-actions');
+  const actions = el('div', 'hero-actions');
   if (repo.hasRelease && repo.releaseUrl) {
     const names = t('platforms');
-    const dl = link(repo.releaseUrl, 'btn primary', t('download'));
-    if (repo.downloads?.length) dl.append(el('span', 'btn-sub', repo.downloads.map(p => names[p] || p).join(' / ')));
+    const platforms = (repo.downloads || []).map(p => names[p] || p);
+    const dl = link(repo.releaseUrl, 'btn primary',
+      platforms.length === 1 ? t('downloadFor', { p: platforms[0] }) : t('download'));
+    if (platforms.length > 1) dl.append(el('small', '', platforms.join(' / ')));
     actions.append(dl);
   }
-  actions.append(link(repo.url, 'btn', t('openGithub')));
+  actions.append(link(repo.url, 'btn ghost', t('openGithub')));
+  info.append(actions);
 
-  const nav = el('nav', 'toc');
-  nav.hidden = true;
+  const inner = el('div', 'wrap hero-inner');
+  inner.append(cover, info);
+  root.append(inner);
+  return root;
+}
 
-  root.append(back, cover, title, owner, summary, facts, topics, actions, nav);
+// ---------- facts ----------
 
+/** How hard it is to start, where it runs, the language. A fact without evidence is left out. */
+function fillFacts(box, repo, md) {
+  const names = t('platforms');
+  const { level, platforms } = difficulty({ downloads: repo.downloads || [], readme: md });
+  const where = platforms.includes('cross') ? t('anyComputer') : platforms.map(p => names[p] || p).join(' / ');
+  const cells = [
+    [t('factLevel'), level && t(`level_${level}`)],
+    [t('factPlatform'), where],
+    [t('factLanguage'), repo.language],
+  ].filter(([, v]) => v);
+  box.replaceChildren(...cells.map(([k, v]) => {
+    const cell = el('div', 'fact');
+    cell.append(el('p', 'k', k), el('p', 'v', v));
+    return cell;
+  }));
+  box.style.setProperty('--n', cells.length);
+  box.hidden = !cells.length;
+}
+
+// ---------- section list (right column) ----------
+
+function sectionList(nav, entries, onPick) {
+  const links = new Map();
+  if (entries.length > 1) {
+    nav.hidden = false;
+    nav.append(el('p', 'toc-title', t('contents')));
+    const list = el('ol', 'toc-list');
+    for (const item of entries) {
+      const a = el('a', '', item.text);
+      a.href = '#';
+      a.addEventListener('click', e => { e.preventDefault(); onPick(item.id); });
+      const li = el('li');
+      li.append(a);
+      list.append(li);
+      links.set(item.id, a);
+    }
+    nav.append(list);
+  }
+  let current = null;
   return {
-    root,
-    /** Show the table of contents; returns the scroll-spy that highlights the current section. */
-    setToc(items, onPick) {
-      const links = new Map();
-      if (items.length) {
-        nav.hidden = false;
-        nav.append(el('h2', 'toc-title', t('contents')));
-        const list = el('ol', 'toc-list');
-        for (const item of items) {
-          const li = el('li', `toc-item level-${item.level}`);
-          const a = el('a', '', item.text);
-          a.href = '#';
-          a.addEventListener('click', e => { e.preventDefault(); onPick(ID_PREFIX + item.id); });
-          li.append(a);
-          list.append(li);
-          links.set(ID_PREFIX + item.id, a);
-        }
-        nav.append(list);
+    /** Highlight the last section whose heading has scrolled past the top. */
+    update(holder) {
+      let active = null;
+      for (const id of links.keys()) {
+        const h = holder.querySelector(`#${CSS.escape(id)}`);
+        if (!h) continue;
+        if (h.getBoundingClientRect().top < SPY_OFFSET) active = id;
+        else break;
       }
-      let current = null;
-      return {
-        /** Highlight the last heading that has scrolled past the top. */
-        update(holder) {
-          let active = null;
-          for (const id of links.keys()) {
-            const h = holder.querySelector(`#${CSS.escape(id)}`);
-            if (!h) continue;
-            if (h.getBoundingClientRect().top < SPY_OFFSET) active = id;
-            else break;
-          }
-          active ??= links.keys().next().value ?? null;
-          if (active === current) return;
-          links.get(current)?.classList.remove('active');
-          current = active;
-          const a = links.get(current);
-          if (!a) return;
-          a.classList.add('active');
-          // Keep the highlighted entry visible inside the list, without moving the page.
-          const box = nav.getBoundingClientRect();
-          const r = a.getBoundingClientRect();
-          if (r.top < box.top || r.bottom > box.bottom) nav.scrollTop += r.top - box.top - box.height / 3;
-        },
-        /** Use the headings' current text, so a translated page gets a translated list. */
-        relabel(holder) {
-          for (const [id, a] of links) {
-            const h = holder.querySelector(`#${CSS.escape(id)}`);
-            if (h?.textContent.trim()) a.textContent = h.textContent.trim();
-          }
-        },
-      };
+      active ??= links.keys().next().value ?? null;
+      if (active === current) return;
+      links.get(current)?.classList.remove('active');
+      current = active;
+      links.get(current)?.classList.add('active');
+    },
+    /** Use the headings' current text, so a translated page gets a translated list. */
+    relabel(holder) {
+      for (const [id, a] of links) {
+        const h = holder.querySelector(`#${CSS.escape(id)}`);
+        if (h?.matches('h1, h2, h3, h4, h5, h6') && h.textContent.trim()) a.textContent = h.textContent.trim();
+      }
     },
   };
 }
@@ -244,13 +296,23 @@ function notFound(id) {
   box.append(el('p', '', t('notFound')));
   const [owner, name] = id.split('__');
   if (owner && name) box.append(link(`https://github.com/${owner}/${name}`, 'btn', t('openGithub')));
-  const home = el('a', 'btn', t('back'));
-  home.href = '#/';
-  box.append(home);
   return box;
 }
 
 // ---------- README helpers ----------
+
+/** The header already shows the cover: the same picture at the top of the introduction would repeat it. */
+function dropCover(root, repo) {
+  const url = repo.cover?.url;
+  if (!url) return root;
+  for (const img of root.querySelectorAll('.rs-intro img')) {
+    if (img.src !== url) continue;
+    let box = img.closest('a') || img;
+    while (box.parentElement && !box.parentElement.matches('section') && box.parentElement.textContent.trim() === box.textContent.trim() && !box.parentElement.querySelectorAll('img')[1]) box = box.parentElement;
+    box.remove();
+  }
+  return root;
+}
 
 async function fetchReadme({ owner, repo, branch, readmePath }, signal) {
   const path = readmePath.split('/').map(encodeURIComponent).join('/');
@@ -263,9 +325,9 @@ async function fetchReadme({ owner, repo, branch, readmePath }, signal) {
 function scrollToHeading(holder, id) {
   const h = holder.querySelector(`#${CSS.escape(id)}`);
   if (!h) return;
-  // Open any folded section the heading sits in.
+  // Open any folded block the heading sits in (the developer docs, a <details> in the README).
   for (let d = h.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
-  const top = h.getBoundingClientRect().top + scrollY - 80; // below the sticky header
+  const top = h.getBoundingClientRect().top + scrollY - 24;
   scrollTo({ top, behavior: 'smooth' });
 }
 
@@ -286,49 +348,9 @@ function addCopyButtons(root) {
   }
 }
 
-// ---------- gallery ----------
-
-function fillGallery(section, pictures) {
-  if (pictures.length < MIN_GALLERY) return;
-  const strip = el('div', 'gallery-strip');
-  for (const p of pictures) {
-    const b = el('button', 'thumb');
-    b.type = 'button';
-    b.dataset.url = p.url;
-    b.dataset.alt = p.alt;
-    const img = document.createElement('img');
-    img.src = p.url;
-    img.alt = p.alt;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.referrerPolicy = 'no-referrer';
-    // Measured for real now: small images and odd strips are icons, not pictures.
-    img.addEventListener('load', () => {
-      const r = img.naturalWidth / img.naturalHeight;
-      if (img.naturalWidth < MIN_PICTURE || r < 0.4 || r > 4) dropThumb(section, b);
-    }, { once: true });
-    img.addEventListener('error', () => dropThumb(section, b), { once: true });
-    b.append(img);
-    b.addEventListener('click', () => {
-      const list = galleryList(section);
-      openLightbox(list, list.findIndex(x => x.url === p.url));
-    });
-    strip.append(b);
-  }
-  section.append(el('h2', 'gallery-title', t('pictures')), strip);
-  section.hidden = false;
-}
-
-function dropThumb(section, thumb) {
-  thumb.remove();
-  if (section.querySelectorAll('.thumb').length < MIN_GALLERY) section.hidden = true;
-}
-
-function galleryList(section) {
-  return [...section.querySelectorAll('.thumb')].map(b => ({ url: b.dataset.url, alt: b.dataset.alt }));
-}
-
 // ---------- small helpers ----------
+
+const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), hi);
 
 function el(tag, className, text) {
   const e = document.createElement(tag);

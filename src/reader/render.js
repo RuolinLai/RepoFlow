@@ -10,6 +10,7 @@ import { extractImages, resolveUrl, isBadge } from '../extract/images.js';
 import { isGalleryImage } from '../extract/cover.js';
 import { toPlainText, headingIds } from '../extract/markdown.js';
 import { OWN_TOC } from '../extract/toc.js';
+import { groupSections } from './sections.js';
 
 /** README heading ids get a prefix so "Status" can never clash with the page's own ids. */
 export const ID_PREFIX = 'h-';
@@ -22,10 +23,11 @@ const marked = new Marked({ gfm: true });
 /**
  * @param {string} md  the README text
  * @param {{ owner: string, repo: string, branch?: string, readmePath?: string }} ctx
- * @param {{ window?: Window, codeLabel?: (lang: string, lines: number) => string }} [opts]
- * @returns {{ root: HTMLElement, gallery: { url: string, alt: string }[] }}
+ * @param {{ window?: Window, codeLabel?: (lang: string, lines: number) => string, sections?: object }} [opts]
+ *   sections: the labels for src/reader/sections.js; without them the README keeps its own order
+ * @returns {{ root: HTMLElement, gallery: { url: string, alt: string }[], toc: { id: string, text: string }[] }}
  */
-export function renderReadme(md, ctx, { window = globalThis.window, codeLabel = (l, n) => `${l || 'code'} · ${n}` } = {}) {
+export function renderReadme(md, ctx, { window = globalThis.window, codeLabel = (l, n) => `${l || 'code'} · ${n}`, sections = null } = {}) {
   const purify = createDOMPurify(window);
   const fragment = purify.sanitize(marked.parse(md || ''), {
     RETURN_DOM_FRAGMENT: true,
@@ -44,11 +46,12 @@ export function renderReadme(md, ctx, { window = globalThis.window, codeLabel = 
   removeEmpty(root);
   foldCode(root, codeLabel);
   wrapTables(root);
+  const toc = sections ? groupSections(root, { ...sections, idPrefix: ID_PREFIX }) : [];
 
   const gallery = extractImages(md, ctx)
     .filter(isGalleryImage)
     .map(({ url, alt }) => ({ url, alt }));
-  return { root, gallery };
+  return { root, gallery, toc };
 }
 
 // ---------- headings ----------

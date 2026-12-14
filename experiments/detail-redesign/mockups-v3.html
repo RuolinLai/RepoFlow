@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>详情页设计稿 v3 · RepoFlow</title>
+<!--
+  第三轮：定为 A2（杂志式）。顶栏放在模糊封面背景上；去掉小字说明；标题用正式的说法。
+  图片区按张数和横竖自动排版，顶部可以切换张数。
+  样例项目 matedor159/almacen-mvp；手机竖图来自 d-gibr1l/ComfortDL。
+  中文是手工翻译的样本。直接用浏览器打开即可，图片需要联网。
+-->
+<style>
+:root {
+  --bg: #f7f6f2; --text: #1b1b19; --muted: #6b6a64; --line: #e0ddd4; --line-strong: #1b1b19;
+  --accent: #2f6fed; --accent-ink: #2456c4; --good: #1f7a4d; --warn: #8a5a00;
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+img { display: block; max-width: 100%; }
+button { font: inherit; cursor: pointer; }
+a { color: var(--accent); text-decoration: none; }
+h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .88em; background: #ecebe5; padding: .1em .35em; border-radius: 3px; }
+
+/* ---------- 设计稿控制条（不是页面的一部分） ---------- */
+.ctl { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 10px clamp(16px, 4vw, 40px); background: #1b1b19; color: #f7f6f2; font-size: 13.5px; }
+.ctl .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ctl .lbl { opacity: .7; margin-right: 2px; }
+.ctl button { padding: 5px 12px; border-radius: 999px; border: 1px solid #4a4945; background: transparent; color: #f7f6f2; }
+.ctl button[aria-pressed="true"] { background: #f7f6f2; color: #1b1b19; border-color: #f7f6f2; }
+.variant { display: none; }
+.variant.on { display: block; }
+
+/* ---------- 页面 ---------- */
+.wrap.hero-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding-top: 24px; padding-bottom: 18px; }
+.logo { font-weight: 800; font-size: 22px; letter-spacing: -.02em; color: #fff; }
+.back { color: #e4e1d8; font-size: 15px; }
+.back:hover { color: #fff; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+
+/* 顶部：模糊封面背景（A 里保留下来的部分） */
+.hero { position: relative; overflow: hidden; color: #fff; }
+.hero-bg { position: absolute; inset: -40px; background: center / cover url('https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp'); filter: blur(22px) saturate(1.15); transform: scale(1.1); }
+.hero::after { content: ''; position: absolute; inset: 0; background: rgb(16 16 14 / .68); }
+.hero-inner { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 52px; align-items: center; padding-top: 32px; padding-bottom: 72px; }
+.hero-cover { aspect-ratio: 1200 / 630; border-radius: 8px; overflow: hidden; box-shadow: 0 20px 60px rgb(0 0 0 / .45); background: #2b2a28; }
+.hero-cover img { width: 100%; height: 100%; object-fit: cover; }
+.hero h1 { font-size: clamp(36px, 5.4vw, 64px); letter-spacing: -.025em; line-height: 1.05; }
+.hero .summary { margin-top: 14px; font-size: 18px; line-height: 1.6; max-width: 40ch; color: #f1efe8; }
+.hero .meta { margin-top: 18px; font-size: 16px; color: #d6d3ca; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+.hero .meta > * + *::before { content: '·'; margin: 0 10px; color: #8d8a82; }
+.level { display: inline-flex; align-items: center; gap: 5px; color: #9ee6bd; font-weight: 700; }
+.level svg { width: 15px; height: 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 58px; padding: 11px 28px; border-radius: 8px; font-weight: 700; font-size: 17px; border: 1px solid transparent; }
+.btn small { font-weight: 400; font-size: 13.5px; opacity: .85; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.ghost { color: #fff; border-color: rgb(255 255 255 / .4); }
+
+/* 一节一节：标题 + 内容，靠留白分开 */
+.h2 { font-size: 22px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 16px; }
+.prose { font-size: 16px; line-height: 1.85; color: #2b2a27; max-width: 68ch; }
+.lang-note { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.lang-note button { border: 0; background: none; color: var(--accent-ink); padding: 0; margin-left: 8px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 能做什么：一行一个，细线隔开，两栏 */
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; border-top: 1px solid var(--line); }
+.features li { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+.features .e { font-size: 18px; }
+.features b { font-weight: 700; }
+.features span { color: #57564f; font-size: 14px; }
+
+.steps { display: grid; gap: 12px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: baseline; font-size: 15.5px; line-height: 1.6; }
+.steps li::before { content: counter(s, decimal-leading-zero); font-weight: 800; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.note { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; font-size: 14.5px; line-height: 1.65; color: #4d3500; padding: 12px 14px; background: #fbf1d9; border-radius: 4px; }
+.note.tip { color: #183a80; background: #e9effc; }
+.note svg { width: 18px; height: 18px; margin-top: 3px; }
+
+.dev { border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); }
+.dev > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 16px 0; font-weight: 700; }
+.dev > summary::-webkit-details-marker { display: none; }
+.dev > summary svg { width: 18px; height: 18px; }
+.dev > summary .hint { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
+.dev[open] > summary .hint::after { content: '收起'; }
+.dev:not([open]) > summary .hint::after { content: '展开'; }
+.dev .body { padding: 0 0 18px; font-size: 14.5px; line-height: 1.75; color: #3a3935; }
+
+/* ---------- 图片区：按张数和横竖自动排版 ---------- */
+.gallery { display: grid; gap: 8px; }
+.gallery figure { position: relative; overflow: hidden; border-radius: 4px; background: #e9e7e0; cursor: zoom-in; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; }
+/* 1 张：整宽，太高时整张缩进来 */
+.g-one figure { max-height: 560px; display: grid; place-items: center; background: #ecebe5; }
+.g-one img { width: auto; max-height: 560px; object-fit: contain; }
+/* 一行等高：每张的宽度按它自己的宽高比分配，高度自然一样 */
+.g-row { display: flex; gap: 8px; }
+.g-row figure { flex: var(--r) 1 0; aspect-ratio: var(--r); min-width: 0; }
+/* 3 张以上：第一张（封面）大图在左，两张叠在右边 */
+.g-mosaic { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.g-mosaic figure:first-child { grid-row: span 2; }
+.more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(16 16 14 / .58); color: #fff; font-size: 26px; font-weight: 800; }
+.more small { display: block; font-size: 13px; font-weight: 500; opacity: .85; text-align: center; }
+
+/* ---------- A2 · 杂志式 ---------- */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.facts > div { padding: 22px 24px 22px 0; }
+.facts > div + div { padding-left: 24px; border-left: 1px solid var(--line); }
+.facts .k { font-size: 13px; color: var(--muted); }
+.facts .v { font-size: 20px; font-weight: 800; margin-top: 4px; }
+.facts .n { font-size: 13.5px; color: #57564f; margin-top: 4px; line-height: 1.5; }
+.a2-body { display: grid; gap: 48px; padding-top: 40px; padding-bottom: 72px; }
+.a2-cols { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 56px; align-items: start; }
+.a2-main { display: grid; gap: 48px; }
+.toc { position: sticky; top: 64px; font-size: 14px; }
+.toc .t { font-size: 12px; color: var(--muted); letter-spacing: .08em; margin-bottom: 10px; }
+.toc li { padding: 6px 0; color: #57564f; display: flex; justify-content: space-between; gap: 8px; }
+.toc li.on { color: var(--text); font-weight: 700; }
+.toc li.on::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); align-self: center; margin-right: 8px; }
+.toc li.on { justify-content: flex-start; }
+.toc li span { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+/* 看大图 */
+.lightbox { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 48px 72px; background: rgb(12 12 10 / .9); }
+.lightbox img { max-height: calc(100vh - 120px); object-fit: contain; border-radius: 4px; }
+.lightbox p { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; color: #ddd; font-size: 13px; }
+.lightbox button { position: absolute; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .14); color: #fff; font-size: 24px; }
+.lightbox .x { top: 16px; right: 16px; }
+.lightbox .p { left: 16px; top: 50%; translate: 0 -50%; }
+.lightbox .n { right: 16px; top: 50%; translate: 0 -50%; }
+
+@media (max-width: 860px) {
+  .hero-inner, .a2-cols, .row { grid-template-columns: minmax(0, 1fr); }
+  .row { gap: 12px; }
+  .toc { display: none; }
+  .facts, .specs, .features { grid-template-columns: minmax(0, 1fr); }
+  .facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .g-row { flex-wrap: wrap; }
+  .g-row figure { flex-basis: 40%; }
+}
+</style>
+</head>
+<body>
+
+<div class="ctl">
+  <div class="grp" role="group" aria-label="图片张数">
+    <span class="lbl">README 里的图片</span>
+    <button type="button" data-set="0" aria-pressed="false">没有</button>
+    <button type="button" data-set="1" aria-pressed="false">1 张</button>
+    <button type="button" data-set="2" aria-pressed="false">2 张</button>
+    <button type="button" data-set="3" aria-pressed="true">3 张</button>
+    <button type="button" data-set="5" aria-pressed="false">5 张</button>
+    <button type="button" data-set="8" aria-pressed="false">8 张</button>
+    <button type="button" data-set="phone" aria-pressed="false">手机竖图 4 张</button>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+</svg>
+
+<!-- 顶部两种版式共用 -->
+<header class="hero">
+  <div class="hero-bg"></div>
+  <nav class="wrap hero-top" aria-label="网站"><span class="logo">RepoFlow</span><a class="back" href="#">← 返回</a></nav>
+  <div class="wrap hero-inner">
+    <div class="hero-cover"><img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp" alt="Almacén MVP 主界面" referrerpolicy="no-referrer"></div>
+    <div>
+      <h1>Almacén MVP</h1>
+      <p class="meta">
+        <span>★ 345</span>
+        <span>3 天前更新</span>
+        <span>matedor159</span>
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="#">下载 Windows 版<small>1.2.0 · ZIP 安装包</small></a>
+        <a class="btn ghost" href="#">在 GitHub 上打开</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- =============================== A2 · 杂志式 -->
+<main id="v-a2">
+  <div class="wrap">
+    <div class="facts">
+      <div><p class="k">上手难度</p><p class="v">下载即用</p></div>
+      <div><p class="k">支持平台</p><p class="v">Windows 10 / 11</p></div>
+      <div><p class="k">数据存储</p><p class="v">仅存本地</p></div>
+    </div>
+
+    <div class="a2-body">
+      <section aria-labelledby="g-a2">
+        <h2 class="h2" id="g-a2">界面预览</h2>
+        <div class="gallery-slot"></div>
+      </section>
+
+      <div class="a2-cols">
+        <div class="a2-main">
+          <section>
+            <h2 class="h2">简介</h2>
+            <p class="prose">还剩多少件？哪些该补货？最近一批货是谁收的？Almacén MVP 把商品目录、出入库记录和交货单都放在你的电脑上。可以从一张 Excel 表开始，也可以手动登记第一件商品。</p>
+            <p class="lang-note">译自西班牙语<button type="button">查看原文</button></p>
+          </section>
+
+          <section>
+            <h2 class="h2">主要功能</h2>
+            <ul class="features">
+              <li><span class="e" aria-hidden="true">📥</span><b>导入商品目录</b></li>
+              <li><span class="e" aria-hidden="true">📦</span><b>查看商品档案</b></li>
+              <li><span class="e" aria-hidden="true">📈</span><b>登记入库</b></li>
+              <li><span class="e" aria-hidden="true">🧾</span><b>出库并开单</b></li>
+              <li><span class="e" aria-hidden="true">📊</span><b>查看库存</b></li>
+              <li><span class="e" aria-hidden="true">💾</span><b>备份数据</b></li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 class="h2">安装</h2>
+            <ol class="steps">
+              <li><span>下载 <b>Almacen-MVP-1.2.0-Windows.zip</b>，右键选“全部解压”</span></li>
+              <li><span>打开 <b>Instalar-Almacen-MVP.exe</b>，按向导装好后从“开始”菜单打开</span></li>
+              <li><span>第一次使用时，给 <b>admin</b> 设一个至少 8 位的密码，记在安全的地方</span></li>
+            </ol>
+            <div style="display:grid;gap:10px;margin-top:20px">
+              <p class="note"><svg aria-hidden="true"><use href="#i-warn"/></svg><span>这个安装包没有可信的数字签名。如果 Windows 拦截，<b>不要关掉系统保护</b>，先问问负责这台电脑的人。</span></p>
+              <p class="note tip"><svg aria-hidden="true"><use href="#i-bulb"/></svg><span><b>快速体验：</b>登记 12 本笔记本，入库 8 本、出库 3 本，回到“产品”应该看到 <b>17 件</b>。</span></p>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="h2">1.2 版新功能</h2>
+            <p class="prose">在“产品”里可以按类别盘点库存并保存草稿。打开一件商品的档案，点 <b>Kardex</b>，就能看到期初、入库、出库和调整的每一笔记录，以及经手人。</p>
+          </section>
+
+          <details class="dev">
+            <summary><svg aria-hidden="true"><use href="#i-code"/></svg>开发者文档 · 2 节<span class="hint"></span></summary>
+            <div class="body">在仓库根目录用 Windows PowerShell 运行 <code>.\src\Compilar.ps1</code>，程序和安装包会生成在 <code>src\bin</code>。</div>
+          </details>
+        </div>
+
+        <nav class="toc" aria-label="章节">
+          <p class="t">章节</p>
+          <ol>
+            <li class="on">简介</li>
+            <li>主要功能</li>
+            <li>安装</li>
+            <li>1.2 版新功能</li>
+            <li>开发者文档</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ---------- 样例图片 ----------
+const A = n => `https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/${n}`;
+const P = n => `https://raw.githubusercontent.com/d-gibr1l/ComfortDL/HEAD/docs/screenshots/framed/${n}.png`;
+const LANDSCAPE = [
+  [A('00-portada.webp'), '主界面'], [A('01-resumen.webp'), '概览：指标、出入库趋势和库存状态'],
+  [A('02-entrada.webp'), '登记入库'], [A('03-salida.webp'), '登记出库'], [A('instalacion.png'), '安装向导'],
+  [A('04-historial.webp'), '出入库记录'], [A('05-vale.webp'), '交货单'], [A('06-tema-oscuro.webp'), '深色模式'],
+];
+const PHONE = [[P('home'), '首页'], [P('preview_video'), '视频预览'], [P('preview_song'), '音乐预览'], [P('queue'), '下载队列']];
+
+// 先量出每张图的宽高比，排版要用
+const ratioOf = src => new Promise(res => {
+  const img = new Image();
+  img.referrerPolicy = 'no-referrer';
+  img.onload = () => res(img.naturalWidth / img.naturalHeight);
+  img.onerror = () => res(null); // 打不开的图直接去掉
+  img.src = src;
+});
+
+/*
+  排版规则（真实页面里放在 src/web/gallery.js，可以写单元测试）：
+  - 0 张：整节不显示
+  - 大多数是竖图（手机截图）：一行最多 4 张，等高；更多的放进最后一张的“+N”
+  - 1 张：整宽显示，太高就整张缩进来，不裁切
+  - 2 张：一行等高，宽度按各自的宽高比分
+  - 3 张及以上：第一张（就是封面那张）大图在左，后两张叠在右边；整块的高度按大图的比例算，
+    大图不裁切；
+    超过 3 张，第 3 格盖一层“+N 张”，点开看全部
+*/
+function chooseLayout(images) {
+  const n = images.length;
+  if (n === 0) return { kind: 'none', show: [] };
+  const portrait = images.filter(i => i.ratio < 0.9).length > n / 2;
+  if (portrait) return { kind: 'row', show: images.slice(0, 4), more: Math.max(0, n - 4), rule: `${n} 张，大多是竖图（手机截图）：一行最多 4 张、等高，宽度按各自比例分` };
+  if (n === 1) return { kind: 'one', show: images, rule: '1 张：整宽显示，太高就整张缩进来，不裁切' };
+  if (n === 2) return { kind: 'row', show: images, more: 0, rule: '2 张：一行等高，宽度按各自的宽高比分' };
+  return { kind: 'mosaic', show: images.slice(0, 3), more: n - 3, rule: n === 3 ? '3 张：第一张（封面）大图在左，另外两张叠在右边' : `${n} 张：前 3 张照常排，第 3 格盖上“+${n - 3}”，点开看全部` };
+}
+
+function renderGallery(slot, images) {
+  const layout = chooseLayout(images);
+  slot.closest('section').hidden = layout.kind === 'none';
+  slot.replaceChildren();
+  if (layout.kind === 'none') return;
+  const box = document.createElement('div');
+  box.className = `gallery g-${layout.kind}`;
+  // 大图占 2/3 宽、两行高：整块的宽高比 = 大图的宽高比 × 1.5，大图就能完整显示，
+  // 右边每一格（1/3 宽、半高）的比例也正好等于大图，横图都不会被裁。
+  if (layout.kind === 'mosaic') box.style.aspectRatio = (layout.show[0].ratio * 1.5).toFixed(3);
+  layout.show.forEach((im, i) => {
+    const fig = document.createElement('figure');
+    fig.style.setProperty('--r', im.ratio.toFixed(3));
+    const img = document.createElement('img');
+    img.src = im.src; img.alt = im.alt; img.referrerPolicy = 'no-referrer'; img.loading = 'lazy';
+    fig.append(img);
+    if (layout.more && i === layout.show.length - 1) {
+      const m = document.createElement('div');
+      m.className = 'more';
+      m.innerHTML = `<span>+${layout.more}<small>查看全部 ${images.length} 张</small></span>`;
+      fig.append(m);
+    }
+    fig.addEventListener('click', () => openLightbox(images, i));
+    box.append(fig);
+  });
+  slot.append(box);
+}
+
+let current = [];
+async function useSet(key) {
+  document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === key)));
+  const list = key === 'phone' ? PHONE : LANDSCAPE.slice(0, Number(key));
+  const measured = await Promise.all(list.map(async ([src, alt]) => ({ src, alt, ratio: await ratioOf(src) })));
+  current = measured.filter(m => m.ratio);
+  document.querySelectorAll('.gallery-slot').forEach(s => renderGallery(s, current));
+}
+
+// ---------- 看大图 ----------
+function openLightbox(images, start) {
+  let i = start;
+  const box = document.createElement('div');
+  box.className = 'lightbox';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.innerHTML = '<img alt=""><p></p><button class="p" type="button" aria-label="上一张">‹</button><button class="n" type="button" aria-label="下一张">›</button><button class="x" type="button" aria-label="关闭">×</button>';
+  const img = box.querySelector('img'), cap = box.querySelector('p');
+  img.referrerPolicy = 'no-referrer';
+  const show = () => { img.src = images[i].src; img.alt = images[i].alt; cap.textContent = `${images[i].alt} · ${i + 1} / ${images.length}`; };
+  const go = d => { i = (i + d + images.length) % images.length; show(); };
+  const close = () => { box.remove(); removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); };
+  box.querySelector('.p').onclick = e => { e.stopPropagation(); go(-1); };
+  box.querySelector('.n').onclick = e => { e.stopPropagation(); go(1); };
+  box.querySelector('.x').onclick = close;
+  box.onclick = e => { if (e.target === box) close(); };
+  addEventListener('keydown', key);
+  document.body.append(box);
+  show();
+  box.querySelector('.x').focus();
+}
+
+// ---------- 控制条 ----------
+document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => useSet(b.dataset.set)));
+document.addEventListener('click', e => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
+useSet('3');
+</script>
+</body>
+</html>

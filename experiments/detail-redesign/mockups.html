@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>详情页设计稿 · RepoFlow</title>
+<!--
+  详情页"一眼看懂型"的三种样式，用同一个真实项目（matedor159/almacen-mvp）对比。
+  中文文字是手工翻译的样本，真实页面里由翻译模块生成。
+  直接用浏览器打开这个文件即可；图片从 GitHub 加载，需要联网。
+-->
+<style>
+:root {
+  --bg: #f5f4f0; --card: #fff; --text: #1d1d1b; --muted: #6e6d68; --line: #e6e4de;
+  --accent: #2f6fed; --accent-ink: #2456c4; --accent-soft: #eaf0fe;
+  --good: #1f7a4d; --good-soft: #e5f4ec; --warn: #8a5a00; --warn-soft: #fdf3dc;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgb(20 20 10 / .06), 0 2px 8px rgb(20 20 10 / .04);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+img { display: block; max-width: 100%; }
+button { font: inherit; cursor: pointer; }
+a { color: var(--accent); text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+
+/* ---------- 设计稿外壳 ---------- */
+.switcher {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  padding: 12px clamp(16px, 4vw, 40px);
+  background: #1d1d1b; color: #f5f4f0; font-size: 14px;
+}
+.switcher strong { margin-right: 6px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { padding: 6px 14px; border-radius: 999px; border: 1px solid #4a4945; background: transparent; color: #f5f4f0; }
+.tab[aria-selected="true"] { background: #f5f4f0; color: #1d1d1b; border-color: #f5f4f0; }
+.switcher label { margin-left: auto; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.desc { max-width: 1200px; margin: 18px auto 0; padding: 0 clamp(16px, 4vw, 40px); color: var(--muted); font-size: 14px; line-height: 1.6; }
+.variant { display: none; }
+.variant.on { display: block; }
+
+/* "数据来源"小标签：说明这块内容是哪条规则得出的 */
+.src { display: none; margin-top: 6px; font-size: 11.5px; color: #8a4b00; background: #fff4df; border: 1px dashed #e8b45c; border-radius: 6px; padding: 2px 7px; width: fit-content; line-height: 1.5; }
+body.show-src .src { display: block; }
+
+/* ---------- 通用部件 ---------- */
+.site-top { display: flex; align-items: center; justify-content: space-between; padding: 14px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); background: rgb(245 244 240 / .9); }
+.logo { font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.back { color: var(--muted); font-size: 14px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #ecebe6; color: #3a3936; }
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip svg { width: 14px; height: 14px; }
+.btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 700; font-size: 15px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn small { font-weight: 400; font-size: 12px; opacity: .85; }
+.section-title { font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 14px; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.feature { padding: 16px; display: grid; grid-template-columns: 40px 1fr; gap: 4px 12px; align-items: start; }
+.feature .icon { grid-row: span 2; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); display: grid; place-items: center; font-size: 20px; }
+.feature h3 { font-size: 15px; }
+.feature p { font-size: 13.5px; color: #4a4945; line-height: 1.55; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; font-size: 14.5px; line-height: 1.6; }
+.steps li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .88em; background: #f1f0ec; padding: .1em .35em; border-radius: 5px; }
+
+.callout { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: #5c3d00; font-size: 14px; line-height: 1.6; }
+.callout svg { width: 20px; height: 20px; margin-top: 2px; }
+.tip { background: var(--accent-soft); color: #1e3f8a; }
+
+.dev { border: 1px solid var(--line); border-radius: var(--radius); background: #faf9f6; }
+.dev > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.dev > summary::-webkit-details-marker { display: none; }
+.dev > summary::after { content: '展开'; margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); }
+.dev[open] > summary::after { content: '收起'; }
+.dev .dev-body { padding: 0 18px 18px; font-size: 14px; line-height: 1.7; color: #3a3936; display: grid; gap: 10px; }
+.dev .dev-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.prose { font-size: 15.5px; line-height: 1.8; color: #2b2a28; }
+.lang-note { font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lang-note button { border: 1px solid #c8d5f5; background: #fff; color: var(--accent-ink); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+
+/* ======================================================
+   A · 横幅式：模糊封面做背景，像 Mihon 的漫画详情页
+   ====================================================== */
+.a-hero { position: relative; overflow: hidden; color: #fff; }
+.a-hero-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) saturate(1.2); transform: scale(1.1); }
+.a-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(18 18 16 / .55), rgb(18 18 16 / .8)); }
+.a-hero-inner { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 36px; align-items: center; padding-top: 40px; padding-bottom: 40px; }
+.a-cover { border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgb(0 0 0 / .4); aspect-ratio: 1200 / 630; background: #2b2a28; }
+.a-cover img { width: 100%; height: 100%; object-fit: cover; }
+.a-hero h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: -.02em; line-height: 1.1; }
+.a-owner { opacity: .75; margin-top: 6px; font-size: 14px; }
+.a-summary { margin-top: 14px; font-size: 17px; line-height: 1.6; max-width: 46ch; }
+.a-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.a-chips .chip { background: rgb(255 255 255 / .14); color: #fff; }
+.a-chips .chip.good { background: #d9f2e4; color: #14532d; }
+.a-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.a-actions .btn:not(.primary) { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .3); color: #fff; }
+.a-body { display: grid; gap: 36px; padding-top: 32px; padding-bottom: 56px; }
+.a-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: -64px; position: relative; z-index: 2; }
+.a-fact { padding: 16px 18px; }
+.a-fact .k { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.a-fact .v { font-size: 18px; font-weight: 800; margin-top: 4px; }
+.a-fact .n { font-size: 13px; color: #4a4945; margin-top: 4px; line-height: 1.5; }
+.a-gallery { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.a-gallery img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.a-gallery .side { display: grid; gap: 12px; }
+.a-two { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.a-chapters { padding: 18px; position: sticky; top: 64px; }
+.a-chapters ol { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.a-chapters li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+.a-chapters li.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.a-chapters li span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+/* ======================================================
+   B · 应用商店式：图标 + 大按钮 + 一排关键信息 + 截图横排
+   ====================================================== */
+.b-head { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 24px; align-items: center; padding-top: 36px; }
+.b-icon { width: 128px; height: 128px; border-radius: 28px; background: linear-gradient(140deg, #2f6fed, #1b3f99); color: #fff; display: grid; place-items: center; font-size: 56px; font-weight: 900; box-shadow: var(--shadow); }
+.b-head h1 { font-size: 34px; letter-spacing: -.02em; }
+.b-head .who { color: var(--muted); margin-top: 4px; }
+.b-head .one { margin-top: 8px; font-size: 16px; color: #3a3936; }
+.b-cta { display: grid; gap: 8px; justify-items: stretch; min-width: 220px; }
+.b-cta .note { font-size: 12.5px; color: var(--muted); text-align: center; }
+.b-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 28px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.b-strip > div { text-align: center; padding: 0 10px; border-left: 1px solid var(--line); }
+.b-strip > div:first-child { border-left: 0; }
+.b-strip .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.b-strip .v { font-size: 20px; font-weight: 800; margin-top: 4px; }
+.b-strip .n { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.b-strip .v.good { color: var(--good); }
+.b-shots { display: flex; gap: 14px; overflow-x: auto; padding: 24px 0 8px; scroll-snap-type: x mandatory; }
+.b-shots img { height: 300px; width: auto; border-radius: 14px; border: 1px solid var(--line); background: #fff; scroll-snap-align: start; flex: none; }
+.b-main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; padding-top: 24px; padding-bottom: 56px; align-items: start; }
+.b-main > div { display: grid; gap: 28px; }
+.b-list { display: grid; gap: 2px; }
+.b-list .feature { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.b-info { padding: 18px; display: grid; gap: 12px; font-size: 14px; }
+.b-info dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
+.b-info dt { color: var(--muted); }
+.b-info dd { margin: 0; text-align: right; font-weight: 600; }
+
+/* ======================================================
+   C · 问答式：单栏，用三个问题回答普通人最关心的事
+   ====================================================== */
+.c-col { max-width: 760px; margin: 0 auto; padding: 40px clamp(16px, 4vw, 24px) 64px; display: grid; gap: 22px; }
+.c-title { display: grid; gap: 8px; text-align: center; justify-items: center; }
+.c-title h1 { font-size: clamp(32px, 5vw, 48px); letter-spacing: -.03em; }
+.c-title .one { font-size: 18px; color: #3a3936; }
+.c-q { padding: 26px; display: grid; gap: 14px; }
+.c-q .q { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: var(--accent-ink); text-transform: uppercase; letter-spacing: .06em; }
+.c-q .q b { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.c-q h2 { font-size: 24px; letter-spacing: -.01em; }
+.c-q img { border-radius: 12px; border: 1px solid var(--line); }
+.c-ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.c-ladder div { padding: 12px; border-radius: 12px; border: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.45; }
+.c-ladder div b { display: block; font-size: 15px; color: var(--text); margin-bottom: 2px; }
+.c-ladder div.on { border: 2px solid var(--good); background: var(--good-soft); color: #1f4d33; }
+.c-ladder div.on b { color: var(--good); }
+.c-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.c-chapter { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: grid; gap: 4px; }
+.c-chapter b { font-size: 15px; }
+.c-chapter span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* 窄屏 */
+@media (max-width: 860px) {
+  .a-hero-inner, .a-two, .b-main { grid-template-columns: minmax(0, 1fr); }
+  .a-chapters { position: static; }
+  .a-gallery { grid-template-columns: 1fr; }
+  .b-head { grid-template-columns: 88px minmax(0, 1fr); }
+  .b-icon { width: 88px; height: 88px; font-size: 40px; border-radius: 20px; }
+  .b-cta { grid-column: 1 / -1; }
+  .b-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 0; }
+  .b-strip > div:nth-child(odd) { border-left: 0; }
+  .b-shots img { height: 200px; }
+  .c-ladder { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="switcher" role="region" aria-label="设计稿切换">
+  <strong>详情页设计稿</strong>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-v="a">A · 横幅式</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="b">B · 应用商店式</button>
+    <button class="tab" role="tab" aria-selected="false" data-v="c">C · 问答式</button>
+  </div>
+  <label><input type="checkbox" id="show-src"> 标出每块内容来自哪条规则</label>
+</div>
+
+<!-- 每种样式的一句话说明 -->
+<p class="desc" id="desc"></p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-win" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M12 4v16"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></symbol>
+</svg>
+
+<!-- =================================================== A -->
+<section class="variant on" id="v-a" data-desc="A · 横幅式：参考 Mihon 的漫画详情页。封面模糊放大做整个顶部的背景，标题、难度和下载按钮压在上面；下面先用三块卡片回答“能不能用”，再是功能卡片、截图和上手步骤，完整说明放在最后，右侧保留章节目录。">
+  <div class="site-top"><span class="logo">RepoFlow</span><a class="back" href="#">← 返回</a></div>
+
+  <div class="a-hero">
+    <div class="a-hero-bg" style="background-image:url('https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp')"></div>
+    <div class="wrap a-hero-inner">
+      <div class="a-cover"><img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp" alt="Almacén MVP 的主界面" referrerpolicy="no-referrer"></div>
+      <div>
+        <h1>Almacén MVP</h1>
+        <p class="a-owner">matedor159 · 原文是西班牙语</p>
+        <p class="a-summary">Windows 上的库存管理软件。免费在本机使用，不联网也能用。</p>
+        <div class="a-chips">
+          <span class="chip good"><svg aria-hidden="true"><use href="#i-check"/></svg>下载就能用</span>
+          <span class="chip"><svg aria-hidden="true"><use href="#i-win"/></svg>Windows 10 / 11</span>
+          <span class="chip"><svg aria-hidden="true"><use href="#i-star"/></svg>345</span>
+          <span class="chip">3 天前更新</span>
+        </div>
+        <div class="a-actions">
+          <a class="btn primary" href="#">下载 Windows 版<small>版本 1.2.0 · ZIP 安装包</small></a>
+          <a class="btn" href="#">在 GitHub 上打开</a>
+        </div>
+        <span class="src">难度：Release 里有 Windows 安装包 → 下载就能用 · 系统：README 写了 "Windows 10 u 11 de 64 bits"</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap a-body">
+    <div class="a-facts">
+      <div class="card a-fact"><p class="k">需要什么基础</p><p class="v">不用会编程</p><p class="n">下载、解压、双击安装程序，跟着向导走</p><span class="src">规则：有安装包，且 README 没有要求敲命令</span></div>
+      <div class="card a-fact"><p class="k">能在哪儿用</p><p class="v">Windows 电脑</p><p class="n">64 位 Windows 10 或 11，不需要联网</p><span class="src">规则：安装包后缀 + README 里的系统关键词</span></div>
+      <div class="card a-fact"><p class="k">数据放在哪</p><p class="v">只在你的电脑上</p><p class="n">不需要云端账号；记得自己另存备份</p><span class="src">来自 README 的“🔐 Tus datos”一节</span></div>
+    </div>
+
+    <div>
+      <h2 class="section-title">能帮你做什么</h2>
+      <div class="feature-grid">
+        <div class="card feature"><div class="icon" aria-hidden="true">📥</div><h3>导入商品目录</h3><p>产品 → 导入 Excel，用模板就不会出格式错误</p></div>
+        <div class="card feature"><div class="icon" aria-hidden="true">📦</div><h3>查看商品档案</h3><p>按名称或编号搜索，点开那一行就是详细档案</p></div>
+        <div class="card feature"><div class="icon" aria-hidden="true">📈</div><h3>登记入库</h3><p>收货时填好每件商品的数量和成本</p></div>
+        <div class="card feature"><div class="icon" aria-hidden="true">🧾</div><h3>出库并开单</h3><p>登记出库，在“出库与单据记录”里随时查单</p></div>
+        <div class="card feature"><div class="icon" aria-hidden="true">📊</div><h3>查看库存</h3><p>“概览”显示库存、本期出入库和该补货的商品</p></div>
+        <div class="card feature"><div class="icon" aria-hidden="true">💾</div><h3>备份数据</h3><p>“设置”里可以备份，也能导出 Excel 做分析</p></div>
+      </div>
+      <span class="src">README 里“Tu primer recorrido”表格的每一行 → 一张卡片，行首的 emoji 当图标</span>
+    </div>
+
+    <div>
+      <h2 class="section-title">看看长什么样</h2>
+      <div class="a-gallery">
+        <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/01-resumen.webp" alt="概览页：指标、出入库趋势和库存状态" referrerpolicy="no-referrer">
+        <div class="side">
+          <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp" alt="主界面" referrerpolicy="no-referrer">
+          <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/instalacion.png" alt="安装向导" referrerpolicy="no-referrer">
+        </div>
+      </div>
+    </div>
+
+    <div class="a-two">
+      <div style="display:grid;gap:28px">
+        <div>
+          <h2 class="section-title">怎么开始</h2>
+          <ol class="steps">
+            <li><span>下载 <b>Almacen-MVP-1.2.0-Windows.zip</b></span></li>
+            <li><span>右键 ZIP，选“全部解压”</span></li>
+            <li><span>打开 <b>Instalar-Almacen-MVP.exe</b>，按向导装好后从“开始”菜单打开</span></li>
+            <li><span>第一次使用时，给 <b>admin</b> 设一个至少 8 位的密码，记在安全的地方</span></li>
+          </ol>
+          <span class="src">项目有安装包，所以“Instalación”一节算给普通人看的，变成步骤</span>
+        </div>
+        <div class="callout"><svg aria-hidden="true"><use href="#i-warn"/></svg><p>这个安装包没有可信的数字签名。如果 Windows 拦截，<b>不要关掉系统保护</b>，先问问负责这台电脑的人。</p></div>
+        <div class="callout tip"><svg aria-hidden="true"><use href="#i-check"/></svg><p><b>快速试一下：</b>登记 12 本笔记本，入库 8 本、出库 3 本，回到“产品”应该看到 <b>17 件</b>。</p></div>
+        <div>
+          <h2 class="section-title">完整介绍</h2>
+          <div class="prose"><p>还剩多少件？哪些该补货？最近一批货是谁收的？Almacén MVP 把商品目录、出入库记录和交货单都放在你的电脑上。可以从一张 Excel 表开始，也可以手动登记第一件商品。</p></div>
+          <p class="lang-note" style="margin-top:10px">由 Chrome 内置翻译自西班牙语 <button type="button">查看原文</button></p>
+        </div>
+        <details class="dev">
+          <summary><svg width="18" height="18" aria-hidden="true"><use href="#i-code"/></svg>给开发者看的内容（2 节）</summary>
+          <div class="dev-body">
+            <div class="dev-list"><span class="chip">自己编译</span><span class="chip">关于 MVP Labs</span></div>
+            <p>在仓库根目录用 Windows PowerShell 运行 <code>.\src\Compilar.ps1</code>，程序和安装包会生成在 <code>src\bin</code>。</p>
+            <span class="src">按标题分类：“Para quienes quieran compilar”（编译）→ 开发者内容</span>
+          </div>
+        </details>
+      </div>
+      <aside class="card a-chapters" aria-label="章节">
+        <b>章节</b>
+        <ol>
+          <li class="on">怎么开始 <span>4 步</span></li>
+          <li>1.2 版新功能</li>
+          <li>第一次使用 <span>6 项</span></li>
+          <li>你的数据</li>
+          <li style="color:var(--muted)">给开发者 <span>折叠</span></li>
+        </ol>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================== B -->
+<section class="variant" id="v-b" data-desc="B · 应用商店式：像手机的应用商店。左边一个图标，右边一个大大的下载按钮；下面一排五个关键信息，接着是一整排截图，然后左边写“能做什么”，右边是信息栏。最像“一个能装的软件”，适合有安装包的项目。">
+  <div class="site-top"><span class="logo">RepoFlow</span><a class="back" href="#">← 返回</a></div>
+  <div class="wrap">
+    <div class="b-head">
+      <div class="b-icon" aria-hidden="true">A</div>
+      <div>
+        <h1>Almacén MVP</h1>
+        <p class="who">matedor159 · MVP Labs</p>
+        <p class="one">Windows 上的库存管理软件，免费、本机使用、不用联网。</p>
+        <span class="src">图标：没有 logo 时，用模板封面的颜色和首字母生成</span>
+      </div>
+      <div class="b-cta">
+        <a class="btn primary" href="#">下载 Windows 版<small>1.2.0 · ZIP</small></a>
+        <a class="btn" href="#">在 GitHub 上打开</a>
+        <p class="note">检测到你在用 Windows</p>
+        <span class="src">按钮文字跟着访问者的系统变（navigator 的平台信息）</span>
+      </div>
+    </div>
+
+    <div class="b-strip">
+      <div><p class="k">上手难度</p><p class="v good">下载就能用</p><p class="n">不用敲命令</p></div>
+      <div><p class="k">系统</p><p class="v">Windows</p><p class="n">10 / 11，64 位</p></div>
+      <div><p class="k">Star</p><p class="v">345</p><p class="n">收藏的人数</p></div>
+      <div><p class="k">更新</p><p class="v">3 天前</p><p class="n">版本 1.2.0</p></div>
+      <div><p class="k">原文</p><p class="v">西班牙语</p><p class="n">已翻译成中文</p></div>
+    </div>
+    <span class="src">这一排全部来自规则：安装包 → 难度和系统；GitHub 数据 → Star 和更新；语言识别 → 原文</span>
+
+    <div class="b-shots" aria-label="截图">
+      <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp" alt="主界面" referrerpolicy="no-referrer">
+      <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/01-resumen.webp" alt="概览页" referrerpolicy="no-referrer">
+      <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/instalacion.png" alt="安装向导" referrerpolicy="no-referrer">
+    </div>
+
+    <div class="b-main">
+      <div>
+        <div>
+          <h2 class="section-title">简介</h2>
+          <p class="prose">还剩多少件？哪些该补货？最近一批货是谁收的？Almacén MVP 把商品目录、出入库记录和交货单都放在你的电脑上。可以从一张 Excel 表开始，也可以手动登记第一件商品。</p>
+          <p class="lang-note" style="margin-top:10px">由 Chrome 内置翻译自西班牙语 <button type="button">查看原文</button></p>
+        </div>
+        <div>
+          <h2 class="section-title">能帮你做什么</h2>
+          <div class="b-list">
+            <div class="feature"><div class="icon" aria-hidden="true">📥</div><h3>导入商品目录</h3><p>产品 → 导入 Excel，用模板就不会出格式错误</p></div>
+            <div class="feature"><div class="icon" aria-hidden="true">📦</div><h3>查看商品档案</h3><p>按名称或编号搜索，点开那一行就是详细档案</p></div>
+            <div class="feature"><div class="icon" aria-hidden="true">📈</div><h3>登记入库</h3><p>收货时填好每件商品的数量和成本</p></div>
+            <div class="feature"><div class="icon" aria-hidden="true">🧾</div><h3>出库并开单</h3><p>登记出库，在“出库与单据记录”里随时查单</p></div>
+            <div class="feature"><div class="icon" aria-hidden="true">📊</div><h3>查看库存</h3><p>“概览”显示库存、本期出入库和该补货的商品</p></div>
+            <div class="feature"><div class="icon" aria-hidden="true">💾</div><h3>备份数据</h3><p>“设置”里可以备份，也能导出 Excel 做分析</p></div>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-title">安装步骤</h2>
+          <ol class="steps">
+            <li><span>下载 <b>Almacen-MVP-1.2.0-Windows.zip</b>，右键选“全部解压”</span></li>
+            <li><span>打开 <b>Instalar-Almacen-MVP.exe</b>，按向导安装</span></li>
+            <li><span>第一次使用时，给 <b>admin</b> 设一个至少 8 位的密码</span></li>
+          </ol>
+        </div>
+        <div class="callout"><svg aria-hidden="true"><use href="#i-warn"/></svg><p>这个安装包没有可信的数字签名。如果 Windows 拦截，<b>不要关掉系统保护</b>，先问问负责这台电脑的人。</p></div>
+        <details class="dev">
+          <summary><svg width="18" height="18" aria-hidden="true"><use href="#i-code"/></svg>给开发者看的内容（2 节）</summary>
+          <div class="dev-body"><p>在仓库根目录用 Windows PowerShell 运行 <code>.\src\Compilar.ps1</code>，程序和安装包会生成在 <code>src\bin</code>。</p></div>
+        </details>
+      </div>
+      <aside class="card b-info" aria-label="信息">
+        <b>信息</b>
+        <dl>
+          <dt>作者</dt><dd>matedor159</dd>
+          <dt>版本</dt><dd>1.2.0</dd>
+          <dt>更新</dt><dd>2026 年 12 月 11 日</dd>
+          <dt>编程语言</dt><dd>C#</dd>
+          <dt>许可</dt><dd>免费本地使用</dd>
+          <dt>数据</dt><dd>只存在本机</dd>
+        </dl>
+        <div class="callout tip" style="font-size:13px"><svg aria-hidden="true"><use href="#i-check"/></svg><p><b>快速试一下：</b>登记 12 本、入库 8 本、出库 3 本，应该剩 17 件。</p></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================== C -->
+<section class="variant" id="v-c" data-desc="C · 问答式：一栏读到底，像一篇小文章。用三个问题回答普通人最关心的事：它是什么、能帮我做什么、我能不能用。最后把 README 剩下的部分做成“章节”卡片，想看再点开。最简洁，也最不像 GitHub。">
+  <div class="site-top"><span class="logo">RepoFlow</span><a class="back" href="#">← 返回</a></div>
+  <div class="c-col">
+    <div class="c-title">
+      <span class="chip good"><svg aria-hidden="true"><use href="#i-check"/></svg>下载就能用</span>
+      <h1>Almacén MVP</h1>
+      <p class="one">Windows 上的库存管理软件</p>
+      <p class="lang-note">matedor159 · ★ 345 · 3 天前更新 · 由 Chrome 内置翻译自西班牙语 <button type="button">查看原文</button></p>
+    </div>
+
+    <div class="card c-q">
+      <p class="q"><b>1</b>它是什么</p>
+      <h2>一个装在自己电脑上的小仓库账本</h2>
+      <p class="prose">还剩多少件？哪些该补货？最近一批货是谁收的？它把商品目录、出入库记录和交货单都放在你的电脑上，免费、不用联网。</p>
+      <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/00-portada.webp" alt="主界面" referrerpolicy="no-referrer">
+      <span class="src">标题“一个……的小仓库账本”需要人写，规则做不到；规则版本会直接用简介那一句</span>
+    </div>
+
+    <div class="card c-q">
+      <p class="q"><b>2</b>能帮我做什么</p>
+      <div class="feature-grid">
+        <div class="feature" style="padding:0"><div class="icon" aria-hidden="true">📥</div><h3>导入商品目录</h3><p>直接导入 Excel 表</p></div>
+        <div class="feature" style="padding:0"><div class="icon" aria-hidden="true">📈</div><h3>登记入库</h3><p>数量和成本一起记</p></div>
+        <div class="feature" style="padding:0"><div class="icon" aria-hidden="true">🧾</div><h3>出库并开单</h3><p>单据随时能查</p></div>
+        <div class="feature" style="padding:0"><div class="icon" aria-hidden="true">📊</div><h3>查看库存</h3><p>哪些该补货一目了然</p></div>
+        <div class="feature" style="padding:0"><div class="icon" aria-hidden="true">📦</div><h3>商品档案</h3><p>搜索名称或编号</p></div>
+        <div class="feature" style="padding:0"><div class="icon" aria-hidden="true">💾</div><h3>备份数据</h3><p>也能导出 Excel</p></div>
+      </div>
+      <img src="https://raw.githubusercontent.com/matedor159/almacen-mvp/HEAD/docs/imagenes/01-resumen.webp" alt="概览页" referrerpolicy="no-referrer">
+    </div>
+
+    <div class="card c-q">
+      <p class="q"><b>3</b>我能用吗</p>
+      <h2>能，只要你有一台 Windows 电脑</h2>
+      <div class="c-ladder" aria-label="上手难度">
+        <div class="on"><b>下载就能用</b>双击安装，跟着向导走</div>
+        <div><b>需要命令行</b>要在终端里输入命令</div>
+        <div><b>需要会编程</b>是给程序员用的代码库</div>
+      </div>
+      <span class="src">三档难度由规则判断：安装包 / 安装命令（pip、npm、brew…）/ 只有 import 和代码示例</span>
+      <ol class="steps">
+        <li><span>下载安装包，右键选“全部解压”</span></li>
+        <li><span>打开 <b>Instalar-Almacen-MVP.exe</b>，按向导安装</span></li>
+        <li><span>第一次使用时给 <b>admin</b> 设一个至少 8 位的密码</span></li>
+      </ol>
+      <div class="callout"><svg aria-hidden="true"><use href="#i-warn"/></svg><p>安装包没有可信的数字签名。如果 Windows 拦截，<b>不要关掉系统保护</b>，先问问负责这台电脑的人。</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn primary" href="#">下载 Windows 版<small>1.2.0 · ZIP</small></a>
+        <a class="btn" href="#">在 GitHub 上打开</a>
+      </div>
+    </div>
+
+    <div>
+      <h2 class="section-title">还想多了解一点</h2>
+      <div class="c-chapters">
+        <a class="c-chapter" href="#"><b>1.2 版新功能</b><span>按类别盘点库存，查看每件商品的出入库流水</span></a>
+        <a class="c-chapter" href="#"><b>快速试一下</b><span>12 本入库 8 本出库 3 本，应该剩 17 件</span></a>
+        <a class="c-chapter" href="#"><b>你的数据</b><span>只存在这台电脑上，记得另存备份</span></a>
+        <a class="c-chapter" href="#"><b>关于 MVP Labs</b><span>做定制软件的公司，这是免费演示版</span></a>
+      </div>
+      <span class="src">README 剩下的每一节 → 一张章节卡片：标题 + 第一句话</span>
+    </div>
+
+    <details class="dev">
+      <summary><svg width="18" height="18" aria-hidden="true"><use href="#i-code"/></svg>给开发者看的内容（1 节）</summary>
+      <div class="dev-body"><p>在仓库根目录用 Windows PowerShell 运行 <code>.\src\Compilar.ps1</code>，程序和安装包会生成在 <code>src\bin</code>。</p></div>
+    </details>
+  </div>
+</section>
+
+<script>
+  // 切换样式，并把选中的样式记在网址里（#b），刷新后不丢。
+  const tabs = [...document.querySelectorAll('.tab')];
+  const desc = document.getElementById('desc');
+  function show(v) {
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
+    document.querySelectorAll('.variant').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+    desc.textContent = document.getElementById('v-' + v).dataset.desc;
+    history.replaceState(null, '', '#' + v);
+    scrollTo(0, 0);
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.v)));
+  document.getElementById('show-src').addEventListener('change', e => document.body.classList.toggle('show-src', e.target.checked));
+  // 设计稿里的链接都不跳转
+  document.addEventListener('click', e => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
+  const fromHash = () => (['a', 'b', 'c'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a');
+  addEventListener('hashchange', () => show(fromHash()));
+  show(fromHash());
+</script>
+</body>
+</html>

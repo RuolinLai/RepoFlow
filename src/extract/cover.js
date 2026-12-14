@@ -29,8 +29,11 @@ function words(c) {
 export function isGalleryImage(c) {
   const w = words(c);
   if (NEVER.test(w) || BAD_WORDS.test(w)) return false;
-  return !(c.declaredWidth != null && c.declaredWidth < MIN_WIDTH);
+  // A declared width is the display size, not the picture's: phone shots are often shown at 200px.
+  // The page measures the real size, so here only icon-sized ones are dropped.
+  return !(c.declaredWidth != null && c.declaredWidth < ICON_WIDTH);
 }
+const ICON_WIDTH = 120;
 
 /** Score from the name and position only, used to decide which images to measure first. */
 export function nameScore(c) {

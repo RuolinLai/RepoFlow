@@ -28,6 +28,8 @@ async function route() {
   const fromHome = previous === 'home';
   previous = r.name;
   const n = ++routing;
+  // The detail page carries the site name in its own header.
+  document.body.classList.toggle('on-detail', r.name === 'repo');
   if (r.name === 'repo') {
     home.hide();
     const d = await loadDetail();
