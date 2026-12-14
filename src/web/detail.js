@@ -77,6 +77,8 @@ export function createDetail() {
     let md;
     try {
       md = await fetchReadme(ctx, signal);
+      // Outside the pool the README's file name is not known: ask GitHub for it.
+      if (!md && repo.external) md = await fetchReadmeFromApi(ctx, signal);
     } catch (e) {
       if (signal.aborted) return;
       console.error(e);
@@ -219,7 +221,9 @@ function hero(repo, fromHome, signal) {
     if (platforms.length > 1) dl.append(el('small', '', platforms.join(' / ')));
     actions.append(dl);
   }
-  actions.append(link(repo.url, 'btn ghost', t('openGithub')), ...reactionButtons(repo.id, signal));
+  actions.append(link(repo.url, 'btn ghost', t('openGithub')));
+  // Likes and saves need the repo in the pool (firestore.rules).
+  if (!repo.external) actions.append(...reactionButtons(repo.id, signal));
   info.append(actions);
 
   const inner = el('div', 'wrap hero-inner');
@@ -390,6 +394,15 @@ function dropCover(root, repo) {
 async function fetchReadme({ owner, repo, branch, readmePath }, signal) {
   const path = readmePath.split('/').map(encodeURIComponent).join('/');
   const res = await fetch(`https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(branch)}/${path}`, { signal });
+  if (res.status === 404) return '';
+  if (!res.ok) throw new Error(`README ${res.status}`);
+  return res.text();
+}
+
+async function fetchReadmeFromApi({ owner, repo }, signal) {
+  const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`, {
+    headers: { Accept: 'application/vnd.github.raw' }, signal,
+  });
   if (res.status === 404) return '';
   if (!res.ok) throw new Error(`README ${res.status}`);
   return res.text();

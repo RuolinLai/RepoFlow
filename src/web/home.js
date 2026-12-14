@@ -1,42 +1,71 @@
-// Home page: an endless masonry feed of repo cards (DESIGN.md 2.1).
+// Home page (DESIGN.md 2.1): a row of channels, then an endless masonry feed of repo cards.
 import { createFeed } from './feed.js';
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
 import { remember } from './repos.js';
-import { t } from './i18n.js';
+import { CATEGORIES } from './categories.js';
+import { categoryHref } from './router.js';
+import { t, contentLang } from './i18n.js';
 
 export function createHome() {
   const view = document.getElementById('home');
   const grid = document.getElementById('grid');
   const status = document.getElementById('status');
   const sentinel = document.getElementById('sentinel');
+  const chips = document.getElementById('chips');
 
   const relayout = masonryGrid(grid);
 
+  // ---------- channels ----------
+  const chipLinks = new Map();
+  for (const c of [{ id: null, label: { zh: t('forYou'), en: t('forYou') } }, ...CATEGORIES]) {
+    const a = document.createElement('a');
+    a.className = 'chip';
+    a.href = categoryHref(c.id);
+    a.textContent = c.label[contentLang()];
+    chips.append(a);
+    chipLinks.set(c.id, a);
+  }
+
   // ---------- endless loading ----------
-  const feed = createFeed();
+  let category;
+  let feed = null;
   let loading = false;
+  let generation = 0; // a channel switch makes a running load drop its result
+
+  function reset(next) {
+    category = next;
+    feed = createFeed(next);
+    generation++;
+    loading = false;
+    grid.replaceChildren();
+    grid.style.height = '';
+    status.textContent = '';
+    for (const [id, a] of chipLinks) a.classList.toggle('active', id === next);
+  }
 
   async function loadMore() {
     if (loading || feed.done || view.hidden) return;
+    const g = generation;
     loading = true;
     status.textContent = t('loading');
     try {
       const repos = await feed.next();
+      if (g !== generation) return;
       for (const repo of repos) {
         remember(repo);
         grid.append(createCard(repo, relayout));
       }
       relayout();
-      status.textContent = feed.done ? t('end') : '';
+      status.textContent = feed.done ? (grid.children.length ? t('end') : t('emptyChannel')) : '';
     } catch (e) {
       console.error(e);
-      status.textContent = t('error');
+      if (g === generation) status.textContent = t('error');
     } finally {
-      loading = false;
+      if (g === generation) loading = false;
     }
     // If the page is still not full, keep going.
-    if (!feed.done && !view.hidden && sentinel.getBoundingClientRect().top < innerHeight + 800) loadMore();
+    if (g === generation && !feed.done && !view.hidden && sentinel.getBoundingClientRect().top < innerHeight + 800) loadMore();
   }
 
   new IntersectionObserver(entries => {
@@ -48,10 +77,16 @@ export function createHome() {
   // finds it exactly where it was.
   let savedScroll = 0;
   return {
-    show() {
+    /** @param {string|null} next the channel */
+    show(next = null) {
       document.title = 'RepoFlow';
       view.hidden = false;
-      scrollTo(0, savedScroll);
+      if (feed && next === category) {
+        scrollTo(0, savedScroll);
+      } else {
+        reset(next);
+        scrollTo(0, 0);
+      }
       loadMore();
     },
     hide() {

@@ -1,5 +1,5 @@
-// A feed card (DESIGN.md 2.1): cover, name, summary. Stars and language
-// appear on hover.
+// A feed card (DESIGN.md 2.1): cover, name, summary, owner and stars.
+// The language appears on hover.
 import { templateCover } from './template-cover.js';
 import { t, contentLang } from './i18n.js';
 import { repoHref } from './router.js';
@@ -16,7 +16,22 @@ export function summaryText(repo, lang = contentLang()) {
   return s[lang] || s.original || repo.description || '';
 }
 
+/** The owner's GitHub avatar, small. */
+export function ownerAvatar(owner, size = 40) {
+  const img = document.createElement('img');
+  img.className = 'avatar';
+  img.src = `https://github.com/${encodeURIComponent(owner)}.png?size=${size}`;
+  img.alt = '';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.referrerPolicy = 'no-referrer';
+  img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
+  return img;
+}
+
 /**
+ * Cover on top; under it the name, two lines of summary, and a row with the
+ * owner and the stars.
  * @param {object} repo a repos/{id} document
  * @param {() => void} onResize called when the card's height changes (image failed)
  */
@@ -41,26 +56,35 @@ export function createCard(repo, onResize) {
   } else {
     coverBox.append(templateCover(repo));
   }
-
-  const stats = document.createElement('div');
-  stats.className = 'hover-stats';
-  stats.textContent = [`★ ${formatStars(repo.stars)}`, repo.language].filter(Boolean).join('  ·  ');
-  coverBox.append(stats);
+  if (repo.downloads?.length) coverBox.append(span('badge', t('downloadable')));
+  if (repo.language) coverBox.append(span('hover-stats', repo.language));
 
   const body = document.createElement('div');
   body.className = 'card-body';
   const title = document.createElement('h3');
   title.textContent = repo.name;
-  const summary = document.createElement('p');
-  summary.textContent = summaryText(repo);
-  body.append(title, summary);
-  if (repo.downloads?.length) {
-    const dl = document.createElement('span');
-    dl.className = 'badge';
-    dl.textContent = t('downloadable');
-    body.append(dl);
+  body.append(title);
+  const text = summaryText(repo);
+  if (text) {
+    const summary = document.createElement('p');
+    summary.textContent = text;
+    body.append(summary);
   }
+
+  const meta = document.createElement('div');
+  meta.className = 'card-meta';
+  const who = span('owner', '');
+  who.append(ownerAvatar(repo.owner || ''), span('owner-name', repo.owner || ''));
+  meta.append(who, span('stars', `☆ ${formatStars(repo.stars || 0)}`));
+  body.append(meta);
 
   card.append(coverBox, body);
   return card;
+}
+
+function span(className, text) {
+  const s = document.createElement('span');
+  s.className = className;
+  s.textContent = text;
+  return s;
 }

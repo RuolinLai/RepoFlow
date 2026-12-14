@@ -28,8 +28,8 @@ export async function setReaction(uid, kind, repoId, on) {
   else await deleteDoc(ref(uid, kind, repoId));
 }
 
-/** The repo ids this user saved, newest first. */
-export async function savedIds(uid) {
-  const snap = await getDocs(query(collection(db, 'users', uid, 'saves'), orderBy('createdAt', 'desc')));
+/** The repo ids this user liked or saved, newest first. */
+export async function reactedIds(uid, kind) {
+  const snap = await getDocs(query(collection(db, 'users', uid, kind), orderBy('createdAt', 'desc')));
   return snap.docs.map(d => d.id);
 }

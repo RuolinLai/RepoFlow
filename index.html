@@ -7,33 +7,60 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232f6fed%27/%3E%3Ctext x=%2716%27 y=%2723%27 font-family=%27system-ui,sans-serif%27 font-size=%2720%27 font-weight=%27800%27 fill=%27white%27 text-anchor=%27middle%27%3ER%3C/text%3E%3C/svg%3E">
 </head>
 <body>
-  <header class="top">
+  <aside class="side">
     <a class="brand" href="#/">
+      <span class="logo-mark">R</span>
       <span class="logo">RepoFlow</span>
-      <span class="tagline" id="tagline"></span>
     </a>
-    <div class="top-right">
-      <a class="top-link" id="saved-link" href="#/saved" hidden></a>
-      <div class="account" id="account"></div>
+    <nav class="side-nav">
+      <a class="side-link" data-route="home" href="#/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>
+        <span id="nav-home"></span>
+      </a>
+      <a class="side-link" data-route="me" href="#/me">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></svg>
+        <span id="nav-me"></span>
+      </a>
+    </nav>
+    <div class="side-account" id="account"></div>
+    <div class="side-foot">
       <button class="lang-switch" id="lang-switch" type="button"></button>
+      <p id="data-from"></p>
     </div>
-  </header>
+  </aside>
 
-  <main class="feed" id="home">
-    <div class="grid" id="grid"></div>
-    <div id="sentinel"></div>
-    <p class="status" id="status"></p>
-  </main>
+  <div class="shell">
+    <header class="top">
+      <form class="search-box" id="search-form" role="search">
+        <input id="search-input" type="search" name="q" autocomplete="off" enterkeyhint="search">
+        <button type="submit" id="search-submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        </button>
+      </form>
+    </header>
 
-  <main class="feed" id="saved" hidden>
-    <h1 class="page-title" id="saved-title"></h1>
-    <div class="grid" id="saved-grid"></div>
-    <div class="status" id="saved-status"></div>
-  </main>
+    <main class="feed" id="home">
+      <nav class="chips" id="chips"></nav>
+      <div class="grid" id="grid"></div>
+      <div id="sentinel"></div>
+      <p class="status" id="status"></p>
+    </main>
+
+    <main class="feed" id="search" hidden>
+      <h1 class="page-title" id="search-title"></h1>
+      <div class="grid" id="search-grid"></div>
+      <p class="status" id="search-status"></p>
+    </main>
+
+    <main class="feed" id="me" hidden>
+      <div class="me-head" id="me-head"></div>
+      <nav class="tabs" id="me-tabs"></nav>
+      <div class="grid" id="me-grid"></div>
+      <div class="status me-status" id="me-status"></div>
+    </main>
+  </div>
 
   <main class="detail" id="detail" hidden></main>
-
-  <footer class="foot"><span id="data-from"></span></footer>
 
   <script type="module" src="/src/web/main.js"></script>
 </body>
