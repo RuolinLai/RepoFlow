@@ -1,5 +1,6 @@
 // Detail page (DESIGN.md 2.2), "magazine" layout:
-//   hero      blurred cover behind the site name, cover, title, stars / updated / owner, buttons
+//   hero      blurred cover behind the site name, cover, title, stars / updated / owner,
+//             buttons (download, GitHub, like, save)
 //   facts     how hard it is to start, where it runs, programming language
 //   preview   the README's pictures, laid out by count (src/web/gallery.js)
 //   reader    the README regrouped into sections (src/reader/sections.js), translated,
@@ -12,6 +13,9 @@ import { formatStars } from './card.js';
 import { openLightbox } from './lightbox.js';
 import { measure, renderGallery } from './gallery.js';
 import { setupTranslation } from './reader-translate.js';
+import { onUser, requireUser } from './auth.js';
+import { reactionsFor, setReaction } from './reactions.js';
+import { toast } from './toast.js';
 import { t, relativeTime } from './i18n.js';
 
 const SPY_OFFSET = 120; // a section counts as "current" once its heading is this close to the top
@@ -64,7 +68,7 @@ export function createDetail() {
     cols.append(reader, toc);
     const body = el('div', 'wrap d-body');
     body.append(facts, preview, cols);
-    view.replaceChildren(hero(repo, fromHome), body);
+    view.replaceChildren(hero(repo, fromHome, signal), body);
     fillFacts(facts, repo, '');
 
     // ---------- README ----------
@@ -154,7 +158,7 @@ export function createDetail() {
 // ---------- hero ----------
 
 /** The top block. Without a repo (loading, not found) it is only the bar with the site name and the way back. */
-function hero(repo, fromHome) {
+function hero(repo, fromHome, signal) {
   const root = el('header', 'hero');
   const bg = el('div', 'hero-bg');
   bg.setAttribute('aria-hidden', 'true');
@@ -215,13 +219,82 @@ function hero(repo, fromHome) {
     if (platforms.length > 1) dl.append(el('small', '', platforms.join(' / ')));
     actions.append(dl);
   }
-  actions.append(link(repo.url, 'btn ghost', t('openGithub')));
+  actions.append(link(repo.url, 'btn ghost', t('openGithub')), ...reactionButtons(repo.id, signal));
   info.append(actions);
 
   const inner = el('div', 'wrap hero-inner');
   inner.append(cover, info);
   root.append(inner);
   return root;
+}
+
+// ---------- like and save ----------
+
+/**
+ * Two toggles. Signed out, a click asks to sign in first. The button flips at once
+ * and flips back if the write fails.
+ */
+function reactionButtons(repoId, signal) {
+  const kinds = [
+    { kind: 'likes', off: t('like'), on: t('liked'), icon: ['♡', '♥'] },
+    { kind: 'saves', off: t('save'), on: t('savedOne'), icon: ['☆', '★'] },
+  ];
+  let uid = null;
+  const state = { likes: false, saves: false };
+  const buttons = kinds.map(k => {
+    const b = el('button', 'btn ghost react');
+    b.type = 'button';
+    b.dataset.kind = k.kind;
+    return b;
+  });
+  const paint = () => buttons.forEach((b, i) => {
+    const k = kinds[i];
+    const on = state[k.kind];
+    b.setAttribute('aria-pressed', String(on));
+    b.replaceChildren(el('span', 'react-icon', k.icon[on ? 1 : 0]), document.createTextNode(on ? k.on : k.off));
+  });
+  paint();
+
+  // Whose reactions are shown; a sign-in or sign-out reloads them. A click waits
+  // for that load, so a late answer never overwrites the click.
+  let loading = Promise.resolve();
+  onUser(user => {
+    uid = user?.uid ?? null;
+    Object.assign(state, { likes: false, saves: false });
+    paint();
+    const mine = uid;
+    loading = !mine ? Promise.resolve() : reactionsFor(mine, repoId).then(found => {
+      if (uid === mine && !signal?.aborted) { Object.assign(state, found); paint(); }
+    }, e => console.warn('reactions', e));
+  }, signal);
+
+  buttons.forEach((b, i) => b.addEventListener('click', async () => {
+    const { kind } = kinds[i];
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      const user = await requireUser();
+      if (!user) return; // closed the sign-in window
+      await loading;
+      if (user.uid !== uid || signal?.aborted) return;
+      const on = !state[kind];
+      state[kind] = on;
+      paint();
+      try {
+        await setReaction(uid, kind, repoId, on);
+      } catch (e) {
+        state[kind] = !on;
+        paint();
+        throw e;
+      }
+    } catch (e) {
+      console.error(e);
+      toast(t('actionFailed'));
+    } finally {
+      b.disabled = false;
+    }
+  }, { signal }));
+  return buttons;
 }
 
 // ---------- facts ----------

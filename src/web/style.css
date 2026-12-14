@@ -36,6 +36,18 @@ button { font: inherit; }
   border: 1px solid var(--line); background: var(--card); color: var(--text);
 }
 .lang-switch:hover { border-color: #c9c6bd; }
+.top-right { flex: none; display: flex; align-items: center; gap: 12px; }
+.top-link { color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; }
+.top-link:hover { color: var(--accent); }
+.account { display: flex; align-items: center; gap: 8px; }
+.who {
+  display: grid; place-items: center; width: 32px; height: 32px; overflow: hidden; border-radius: 50%;
+  background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
+}
+.who img { width: 100%; height: 100%; object-fit: cover; }
+.page-title { margin: 8px 0 24px; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+#saved-status { display: grid; justify-items: center; gap: 12px; padding: 24px 0; }
+#saved-status p { margin: 0; }
 
 /* ---------- feed ---------- */
 .feed { max-width: 1680px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 48px; }
@@ -163,6 +175,19 @@ button { font: inherit; }
 .btn.primary:hover { background: #2559c9; }
 .btn.ghost { color: #fff; border-color: rgb(255 255 255 / .4); }
 .btn.ghost:hover { border-color: #fff; }
+.hero-actions .btn.react { flex-direction: row; align-items: center; gap: 8px; padding: 11px 22px; cursor: pointer; }
+.btn.react[aria-pressed="true"] { background: #fff; border-color: #fff; color: var(--text); }
+.btn.react[data-kind="likes"][aria-pressed="true"] .react-icon { color: #e0245e; }
+.btn.react[data-kind="saves"][aria-pressed="true"] .react-icon { color: #e3a008; }
+.btn.react:disabled { opacity: .7; cursor: default; }
+.react-icon { font-size: 19px; line-height: 1; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 200; translate: -50% 16px;
+  padding: 10px 18px; border-radius: 8px; background: #1d1d1b; color: #fff; font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s;
+}
+.toast.show { opacity: 1; translate: -50% 0; }
 
 .facts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
 .fact { padding: 22px 24px 22px 0; }
@@ -302,6 +327,7 @@ button { font: inherit; }
 
 /* Narrow windows: one column; the section list would push the text a screen down. */
 @media (max-width: 900px) {
+  .tagline { display: none; }
   .hero-inner, .d-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .hero-inner { padding-bottom: 48px; }
   .toc { display: none !important; }

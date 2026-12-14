@@ -9,6 +9,8 @@ test('routes', () => {
   assert.deepEqual(parseRoute('#/repo/me__app'), { name: 'repo', id: 'me__app' });
   assert.deepEqual(parseRoute('#/repo/Me__App/'), { name: 'repo', id: 'me__app' });
   assert.deepEqual(parseRoute('#/nope/x'), { name: 'home' });
+  assert.deepEqual(parseRoute('#/saved'), { name: 'saved' });
+  assert.deepEqual(parseRoute('#/saved/'), { name: 'saved' });
   assert.deepEqual(parseRoute(repoHref('a.b__c-d')), { name: 'repo', id: 'a.b__c-d' });
 });
 

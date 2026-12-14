@@ -1,8 +1,8 @@
 rules_version = '2';
 
-// First version: anyone can read the pool, only the daily job writes it.
+// Anyone can read the pool, only the daily job writes it.
 // The daily job uses the Admin SDK, which bypasses these rules.
-// Likes, saves, comments and users/ get their rules in phase 6.
+// Comments and the users/{uid} document get their rules when those features come.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /repos/{repoId} {
@@ -13,6 +13,21 @@ service cloud.firestore {
         allow read: if true;
         allow write: if false;
       }
+    }
+
+    // Likes and saves: users/{uid}/likes/{repoId}, users/{uid}/saves/{repoId}.
+    // Only the signed-in owner reads or writes them. A reaction holds nothing but
+    // the server's time, and only for a repo that is in the pool.
+    match /users/{uid}/{kind}/{repoId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      allow read, delete: if isOwner() && kind in ['likes', 'saves'];
+      allow create, update: if isOwner() && kind in ['likes', 'saves']
+        && request.resource.data.keys().hasOnly(['createdAt'])
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/repos/$(repoId));
     }
 
     // Everything else is closed until its phase adds a rule.

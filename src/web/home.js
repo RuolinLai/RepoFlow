@@ -1,11 +1,9 @@
 // Home page: an endless masonry feed of repo cards (DESIGN.md 2.1).
 import { createFeed } from './feed.js';
 import { createCard } from './card.js';
-import { columnCount, layoutMasonry } from './masonry.js';
+import { masonryGrid } from './masonry-grid.js';
 import { remember } from './repos.js';
 import { t } from './i18n.js';
-
-const GAP = 18;
 
 export function createHome() {
   const view = document.getElementById('home');
@@ -13,27 +11,7 @@ export function createHome() {
   const status = document.getElementById('status');
   const sentinel = document.getElementById('sentinel');
 
-  // ---------- layout ----------
-  let frame = 0;
-  function relayout() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const width = grid.clientWidth;
-      if (!width) return; // hidden behind the detail page: keep the old layout
-      const cards = [...grid.children];
-      const cols = columnCount(width);
-      const colWidth = (width - GAP * (cols - 1)) / cols;
-      for (const c of cards) c.style.width = `${colWidth}px`;
-      const heights = cards.map(c => c.offsetHeight); // read all, then write all: one reflow
-      const { positions, height } = layoutMasonry(heights, cols, colWidth, GAP);
-      cards.forEach((c, i) => {
-        c.style.transform = `translate(${positions[i].x}px, ${positions[i].y}px)`;
-        c.classList.add('placed');
-      });
-      grid.style.height = `${height}px`;
-    });
-  }
-  new ResizeObserver(relayout).observe(grid);
+  const relayout = masonryGrid(grid);
 
   // ---------- endless loading ----------
   const feed = createFeed();
