@@ -16,6 +16,7 @@ import { setupTranslation } from './reader-translate.js';
 import { onUser, requireUser } from './auth.js';
 import { reactionsFor, setReaction } from './reactions.js';
 import { toast } from './toast.js';
+import { markOpened } from './history.js';
 import { t, relativeTime } from './i18n.js';
 
 const SPY_OFFSET = 120; // a section counts as "current" once its heading is this close to the top
@@ -49,6 +50,7 @@ export function createDetail() {
       return;
     }
     document.title = `${repo.name} · RepoFlow`;
+    if (!repo.external) markOpened(repo.id); // an interest signal for the home feed
 
     const facts = el('div', 'facts');
     facts.hidden = true;

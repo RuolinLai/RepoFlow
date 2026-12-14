@@ -1,15 +1,89 @@
-// Reads the pool from Firestore one page at a time.
-// Phase 3 orders by stars; phase 7 replaces this with the recommendation mix.
-// A channel (src/web/categories.js) is a filter on the pages: the pool is small,
-// so reading on until a page is full costs little and needs no index.
-import { collection, query, orderBy, limit, startAfter, getDocs } from 'firebase/firestore';
+// The home feed (DESIGN.md 3.3). The daily job writes a small index of the whole
+// pool (feed/{n}); this file reads it once, ranks it for this reader with
+// src/rank/mix.js, then fetches the cards a page at a time, in that order.
+// If the index can't be read, the feed falls back to the pool ordered by stars.
+import { collection, query, orderBy, limit, startAfter, getDocs, where, documentId } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { inCategory } from './categories.js';
+import { rankFeed, interestProfile, SIGNAL } from '../rank/mix.js';
+import { openedIds, seenIds } from './history.js';
+import { knownUser } from './auth.js';
+import { reactedIds, KINDS } from './reactions.js';
 
 export const PAGE_SIZE = 24;
 
+let index = null; // Promise<entries[] | null>, one read per visit
+function loadIndex() {
+  index ??= getDocs(collection(db, 'feed'))
+    .then(snap => {
+      const entries = snap.docs.flatMap(d => d.get('entries') || []);
+      return entries.length ? entries : null;
+    })
+    .catch(e => { console.warn('feed index unavailable, ordering by stars', e); return null; });
+  return index;
+}
+
+/** Interest signals: saves and likes (signed in) and opened pages (this browser). */
+async function signals() {
+  const out = openedIds().map(id => ({ id, weight: SIGNAL.opened }));
+  const user = await knownUser();
+  if (user) {
+    const lists = await Promise.all(KINDS.map(k => reactedIds(user.uid, k).catch(() => [])));
+    KINDS.forEach((k, i) => out.push(...lists[i].map(id => ({ id, weight: SIGNAL[k] }))));
+  }
+  return out;
+}
+
+/** Repo documents by id, in the order given; ids no longer in the pool are left out. */
+async function fetchRepos(ids) {
+  const found = new Map();
+  for (let i = 0; i < ids.length; i += 30) { // "in" takes at most 30 values
+    const snap = await getDocs(query(collection(db, 'repos'), where(documentId(), 'in', ids.slice(i, i + 30))));
+    snap.docs.forEach(d => found.set(d.id, { id: d.id, ...d.data() }));
+  }
+  return ids.map(id => found.get(id)).filter(Boolean);
+}
+
 /** @param {string|null} [category] a channel id, or null for everything */
 export function createFeed(category = null) {
+  let order = null; // ranked ids, or null when falling back to stars
+  let at = 0;
+  let done = false;
+  let fallback = null;
+  let ready = null;
+
+  async function prepare() {
+    const entries = await loadIndex();
+    if (!entries) { fallback = starFeed(category); return; }
+    const inChannel = category ? entries.filter(e => e.channels?.includes(category)) : entries;
+    const byId = new Map(entries.map(e => [e.id, e]));
+    order = rankFeed(inChannel, {
+      profile: interestProfile(await signals(), byId),
+      seen: new Set([...seenIds(), ...openedIds()]), // opened ones were seen too
+      seed: Math.floor(Math.random() * 2 ** 31), // a fresh mix on every visit
+    });
+  }
+
+  return {
+    get done() { return fallback ? fallback.done : done; },
+    async next() {
+      ready ??= prepare();
+      await ready;
+      if (fallback) return fallback.next();
+      const out = [];
+      while (out.length < PAGE_SIZE && at < order.length) {
+        const ids = order.slice(at, at + PAGE_SIZE - out.length);
+        at += ids.length;
+        out.push(...await fetchRepos(ids));
+      }
+      done = at >= order.length;
+      return out;
+    },
+  };
+}
+
+/** The pool ordered by stars, a page at a time (the feed before phase 7). */
+function starFeed(category) {
   let cursor = null;
   let done = false;
   return {

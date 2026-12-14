@@ -15,6 +15,12 @@ service cloud.firestore {
       }
     }
 
+    // The feed index (feed/0, feed/1, ...): written by the daily job, read by every visitor.
+    match /feed/{chunk} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Likes and saves: users/{uid}/likes/{repoId}, users/{uid}/saves/{repoId}.
     // Only the signed-in owner reads or writes them. A reaction holds nothing but
     // the server's time, and only for a repo that is in the pool.

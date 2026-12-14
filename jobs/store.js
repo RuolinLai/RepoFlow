@@ -9,6 +9,15 @@ import { TRANSLATABLE } from '../src/extract/language.js';
 
 const KEY_FILE = new URL('../service-account.json', import.meta.url);
 const DRY_FILE = new URL('../scripts/out/pool.json', import.meta.url);
+const DRY_FEED = new URL('../scripts/out/feed.json', import.meta.url);
+
+// The feed index (DESIGN.md 3.3) is split into documents of this many entries,
+// to stay well under Firestore's 1 MiB per document.
+export const FEED_CHUNK = 1500;
+const chunks = list => Array.from({ length: Math.ceil(list.length / FEED_CHUNK) }, (_, i) => list.slice(i * FEED_CHUNK, (i + 1) * FEED_CHUNK));
+
+/** What the ranking needs from a repo document. */
+const RANK_FIELDS = ['name', 'description', 'summary', 'stars', 'language', 'topics', 'source', 'fetchedAt'];
 
 export async function openStore({ dry }) {
   return dry ? openDryStore() : openFirestore();
@@ -56,6 +65,30 @@ async function openFirestore() {
     async updateSummary(id, summary) {
       await repos.doc(id).update({ summary });
     },
+    /** Every repo in the pool, with what the ranking needs; addedAt in ms. */
+    async allRepos() {
+      const snap = await repos.select(...RANK_FIELDS).get();
+      return snap.docs.map(d => ({ id: d.id, ...d.data(), addedAt: d.get('fetchedAt')?.toMillis() ?? Date.now() }));
+    },
+    /** Every like and save: users/{uid}/{likes|saves}/{repoId} { createdAt }. */
+    async reactions() {
+      const out = [];
+      for (const kind of ['likes', 'saves']) {
+        const snap = await db.collectionGroup(kind).get();
+        for (const d of snap.docs) out.push({ repoId: d.id, kind, at: d.get('createdAt')?.toMillis() ?? Date.now() });
+      }
+      return out;
+    },
+    /** Replace the feed index: feed/0, feed/1, ... */
+    async writeFeed(entries) {
+      const parts = chunks(entries);
+      const batch = db.batch();
+      const builtAt = FieldValue.serverTimestamp();
+      parts.forEach((part, i) => batch.set(db.collection('feed').doc(String(i)), { entries: part, builtAt }));
+      const old = await db.collection('feed').listDocuments();
+      for (const ref of old) if (Number(ref.id) >= parts.length) batch.delete(ref);
+      await batch.commit();
+    },
     async close() {},
   };
 }
@@ -63,6 +96,7 @@ async function openFirestore() {
 async function openDryStore() {
   const pool = existsSync(DRY_FILE) ? JSON.parse(await readFile(DRY_FILE, 'utf8')) : {};
   const skipped = new Set(); // not kept between dry runs
+  let feed = null;
   return {
     name: 'dry run → scripts/out/pool.json',
     async existing(ids) { return new Set(ids.filter(id => pool[id] || skipped.has(id))); },
@@ -77,9 +111,15 @@ async function openDryStore() {
         .map(([id, d]) => ({ id, summary: d.summary }));
     },
     async updateSummary(id, summary) { pool[id].summary = summary; },
+    async allRepos() {
+      return Object.entries(pool).map(([id, d]) => ({ id, ...d, addedAt: Date.parse(d.fetchedAt) || Date.now() }));
+    },
+    async reactions() { return []; },
+    async writeFeed(entries) { feed = chunks(entries); },
     async close() {
       await mkdir(new URL('.', DRY_FILE), { recursive: true });
       await writeFile(DRY_FILE, JSON.stringify(pool, null, 2));
+      if (feed) await writeFile(DRY_FEED, JSON.stringify(feed));
     },
   };
 }

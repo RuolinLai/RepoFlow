@@ -18,6 +18,8 @@ import * as gh from './github.js';
 import { rejectRepo, rejectOwner, rejectContent, capPerOwner, repoId } from './filters.js';
 import { openStore } from './store.js';
 import { classicPlan, pagesFor, interleave } from './sources.js';
+import { repoScore } from '../src/rank/score.js';
+import { categoriesOf } from '../src/web/categories.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : def; };
@@ -147,7 +149,6 @@ async function processRepo({ repo, source }) {
       hasRelease: Boolean(release),
       releaseUrl: release?.url || null,
       downloads: release?.platforms || [],
-      score: 0,
       source,
     },
   };
@@ -195,6 +196,27 @@ for (const { id, summary } of await store.untranslated(500)) {
   if (JSON.stringify(summary) !== before) { await store.updateSummary(id, summary); backfilled++; }
 }
 if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
+
+// ---------- 5. Scores and the feed index (DESIGN.md 3.2, 3.3) ----------
+// Every repo's expected score from its likes and saves, and one small entry per
+// repo that the website ranks the home feed from.
+const now = Date.now();
+const byRepo = new Map();
+for (const r of await store.reactions()) {
+  if (!byRepo.has(r.repoId)) byRepo.set(r.repoId, []);
+  byRepo.get(r.repoId).push(r);
+}
+const entries = (await store.allRepos()).map(r => ({
+  id: r.id,
+  score: repoScore(r, byRepo.get(r.id), now),
+  source: r.source || 'trending',
+  lang: r.language || null,
+  topics: (r.topics || []).slice(0, 8),
+  channels: categoriesOf(r),
+}));
+await store.writeFeed(entries);
+const top = [...entries].sort((a, b) => b.score - a.score).slice(0, 3).map(e => `${e.id} ${e.score}`).join(', ');
+log(`\nFeed index: ${entries.length} repos, ${[...byRepo.values()].flat().length} reactions · top: ${top}`);
 await store.close();
 
 log(`\nSaved ${saved.trending} trending + ${saved.rising} rising + ${saved.classic} classic · GitHub API calls ${gh.callsMade} · translated ${translatedChars} chars`);

@@ -6,6 +6,7 @@ import { remember } from './repos.js';
 import { CATEGORIES } from './categories.js';
 import { categoryHref } from './router.js';
 import { t, contentLang } from './i18n.js';
+import { markSeen } from './history.js';
 
 export function createHome() {
   const view = document.getElementById('home');
@@ -15,6 +16,26 @@ export function createHome() {
   const chips = document.getElementById('chips');
 
   const relayout = masonryGrid(grid);
+
+  // ---------- seen cards ----------
+  // A card fully on screen for over a second counts as seen (DESIGN.md 3.2): the
+  // next visit shows it after the ones not seen yet.
+  const timers = new Map();
+  const seenObserver = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const card = e.target;
+      if (e.isIntersecting && !view.hidden) {
+        if (!timers.has(card)) timers.set(card, setTimeout(() => {
+          timers.delete(card);
+          seenObserver.unobserve(card);
+          markSeen(card.dataset.id);
+        }, 1000));
+      } else {
+        clearTimeout(timers.get(card));
+        timers.delete(card);
+      }
+    }
+  }, { threshold: 1 });
 
   // ---------- channels ----------
   const chipLinks = new Map();
@@ -38,6 +59,9 @@ export function createHome() {
     feed = createFeed(next);
     generation++;
     loading = false;
+    seenObserver.disconnect();
+    for (const tm of timers.values()) clearTimeout(tm);
+    timers.clear();
     grid.replaceChildren();
     grid.style.height = '';
     status.textContent = '';
@@ -54,7 +78,10 @@ export function createHome() {
       if (g !== generation) return;
       for (const repo of repos) {
         remember(repo);
-        grid.append(createCard(repo, relayout));
+        const card = createCard(repo, relayout);
+        card.dataset.id = repo.id;
+        grid.append(card);
+        seenObserver.observe(card);
       }
       relayout();
       status.textContent = feed.done ? (grid.children.length ? t('end') : t('emptyChannel')) : '';

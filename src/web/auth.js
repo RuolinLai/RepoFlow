@@ -20,6 +20,9 @@ onAuthStateChanged(auth, u => {
 /** The signed-in user, or null (also while the session is still being restored). */
 export const currentUser = () => user ?? null;
 
+/** The signed-in user or null, once Firebase has restored the session. */
+export const knownUser = () => ready.then(() => user ?? null);
+
 /**
  * Call cb with the user now (once known) and on every sign-in or sign-out.
  * @returns {() => void} stops listening
