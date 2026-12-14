@@ -82,12 +82,14 @@ async function route() {
   const fromHome = previous in lists;
   previous = r.name;
   const n = ++routing;
+  // Hide the lists first: each one saves its scroll position as it hides, and that
+  // must happen before the layout below changes and the browser resets the scroll.
+  for (const [name, view] of Object.entries(lists)) if (name !== r.name) view.hide();
+
   // The detail page has its own header; the sidebar and search bar make way.
   document.body.classList.toggle('on-detail', r.name === 'repo');
   for (const a of document.querySelectorAll('.side-link')) a.classList.toggle('active', a.dataset.route === r.name);
   searchInput.value = r.name === 'search' ? r.q : '';
-
-  for (const [name, view] of Object.entries(lists)) if (name !== r.name) view.hide();
   if (r.name === 'repo') {
     const d = await loadDetail();
     if (n === routing) d.show(r.id, { fromHome });
