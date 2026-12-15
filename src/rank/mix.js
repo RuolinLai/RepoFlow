@@ -81,10 +81,9 @@ export function similarity(profile, entry) {
  * Smooth weighted round-robin: interleave the lists so each gets its share
  * (6:2:2 gives about 6 of 10 from the first), spread out evenly rather than in runs.
  * A repo in several lists is used once; a list that runs out drops out.
- * @param {{ items: string[], weight: number, name?: string }[]} buckets
- * @param {Map<string, string>} [from] filled with each id's list name
+ * @param {{ items: string[], weight: number }[]} buckets
  */
-export function weightedMerge(buckets, from = null) {
+export function weightedMerge(buckets) {
   const out = [];
   const used = new Set();
   const live = buckets.map(b => ({ ...b, at: 0, current: 0 })).filter(b => b.weight > 0);
@@ -99,7 +98,7 @@ export function weightedMerge(buckets, from = null) {
     best.current -= total;
     const id = take(best);
     if (id === null) live.splice(live.indexOf(best), 1);
-    else { used.add(id); out.push(id); from?.set(id, best.name); }
+    else { used.add(id); out.push(id); }
   }
   return out;
 }
@@ -107,12 +106,11 @@ export function weightedMerge(buckets, from = null) {
 /**
  * The order to show repos in.
  * @param {{ id: string, score: number, source?: string, topics?: string[], lang?: string }[]} entries
- * @param {{ profile?: ReturnType<typeof interestProfile>, seen?: Map<string, number>|Set<string>, seed?: number, mix?: typeof MIX, from?: Map<string, string> }} [o]
+ * @param {{ profile?: ReturnType<typeof interestProfile>, seen?: Map<string, number>|Set<string>, seed?: number, mix?: typeof MIX }} [o]
  *   seen: ids already shown, with when (a Set: all at the same time)
- *   from: filled with the list each id came from: interest, hot or explore
  * @returns {string[]} ids
  */
-export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, mix = MIX, from = null } = {}) {
+export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, mix = MIX } = {}) {
   const random = seededRandom(seed);
   // Random keys drawn once, before splitting, so seen and unseen use the same draw.
   // Weighted random order (Efraimidis–Spirakis): key = u^(1/w), larger first.
@@ -125,10 +123,10 @@ export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, 
       : [];
     const byKey = pairs => pairs.sort((a, b) => b[1] - a[1]).map(([id]) => id);
     return weightedMerge([
-      { items: byKey(interest), weight: mix.interest, name: 'interest' },
-      { items: byKey(list.map(e => [e.id, e.score])), weight: mix.hot, name: 'hot' },
-      { items: byKey(list.map(e => [e.id, exploreKey.get(e.id)])), weight: mix.explore, name: 'explore' },
-    ], from);
+      { items: byKey(interest), weight: mix.interest },
+      { items: byKey(list.map(e => [e.id, e.score])), weight: mix.hot },
+      { items: byKey(list.map(e => [e.id, exploreKey.get(e.id)])), weight: mix.explore },
+    ]);
   };
   const seenAt = id => (seen instanceof Map ? seen.get(id) : 0);
   // Seen ones: longest ago first; the same time keeps the mix order (sort is stable).
@@ -146,11 +144,6 @@ export function topInterests(profile) {
   const of = prefix => [...profile.weights].filter(([f, w]) => f.startsWith(prefix) && w > 0)
     .map(([f, w]) => [f.slice(prefix.length), w]).sort((a, b) => b[1] - a[1]);
   return { channels: of('c:'), topics: of('t:'), langs: of('l:') };
-}
-
-/** How alike two repos are: cosine over their features, the same weights as the feed. */
-export function repoSimilarity(a, b) {
-  return similarity(interestProfile([{ id: a.id, weight: 1 }], new Map([[a.id, a]])), b);
 }
 
 /**
@@ -173,40 +166,6 @@ export function similarRepos(entry, entries, n = 8) {
     .map(([id]) => id);
 }
 
-// Alike enough to say so: about one shared topic plus the language or a channel.
+// Alike enough to show: about one shared topic plus the language or a channel.
 // One shared topic alone, or only a channel, is not.
 const SIMILAR_MIN = 0.3;
-
-/**
- * Why an interest pick was made, for the line on its card:
- *   { type: 'repo', id, kind }   it is like a repo the reader saved, liked or opened
- *   { type: 'channel', id }      it is in a channel the reader picked
- *   { type: 'topic', topic }     it has the reader's strongest topic it has
- *   null                         nothing short to say
- * @param {object} entry
- * @param {{ id: string, weight: number, kind?: string }[]} signals
- * @param {Map<string, object>} byId
- * @param {string[]} [picked]
- * @param {ReturnType<typeof interestProfile>} [profile]
- */
-export function explainInterest(entry, signals, byId, picked = [], profile = null) {
-  let best = null;
-  for (const s of signals) {
-    const other = byId.get(s.id);
-    if (!other || other.id === entry.id) continue;
-    const sim = repoSimilarity(other, entry);
-    // the most alike; between equally alike ones, the stronger signal (a save over an open)
-    if (sim >= SIMILAR_MIN && (!best || sim > best.sim || (sim === best.sim && s.weight > best.weight))) {
-      best = { sim, weight: s.weight, id: s.id, kind: s.kind || 'opened' };
-    }
-  }
-  if (best) return { type: 'repo', id: best.id, kind: best.kind };
-  const ch = picked.find(c => (entry.channels || []).includes(c));
-  if (ch) return { type: 'channel', id: ch };
-  if (profile) {
-    const topic = (entry.topics || []).map(t => t.toLowerCase())
-      .map(t => [t, profile.weights.get(`t:${t}`) || 0]).sort((a, b) => b[1] - a[1])[0];
-    if (topic && topic[1] > 0) return { type: 'topic', topic: topic[0] };
-  }
-  return null;
-}

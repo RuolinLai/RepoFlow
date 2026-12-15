@@ -174,7 +174,7 @@ export function createHome() {
       if (g !== generation) return;
       for (const repo of repos) {
         remember(repo);
-        const card = createCard(repo, relayout, { reason: feed.reasonFor?.(repo.id) });
+        const card = createCard(repo, relayout);
         card.dataset.id = repo.id;
         grid.append(card);
         seenObserver.observe(card);

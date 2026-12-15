@@ -219,16 +219,6 @@ button { font: inherit; }
 .card:hover .cover::after { background: rgb(0 0 0 / .08); }
 
 .card-body { padding: 10px 6px 4px; }
-/* why the feed picked it: one quiet line above the name */
-.card-reason {
-  display: block; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  color: var(--accent); font-size: 12px; font-weight: 600;
-}
-.card-reason::before { content: "✦ "; }
-.card-reason.reason-hot { color: #c2410c; }
-.card-reason.reason-hot::before { content: "▲ "; }
-.card-reason.reason-rising { color: #15803d; }
-.card-reason.reason-rising::before { content: "↗ "; }
 .card-body h3 {
   margin: 0; font-size: 15px; font-weight: 700; line-height: 1.4;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

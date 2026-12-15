@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos, explainInterest } from '../../src/rank/mix.js';
+import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos } from '../../src/rank/mix.js';
 
 const e = (id, over = {}) => ({ id, score: 1, topics: [], lang: null, source: 'trending', ...over });
 
@@ -110,15 +110,6 @@ test('topInterests sorts channels, topics and languages by weight', () => {
   assert.deepEqual(top.langs, [['Rust', 2]]);
 });
 
-test('rankFeed can say which list each repo came from', () => {
-  const entries = Array.from({ length: 20 }, (_, i) => e(`r${i}`, { score: i }));
-  const from = new Map();
-  const order = rankFeed(entries, { seed: 2, from });
-  assert.equal(from.size, 20);
-  assert.equal(from.get(order[0]), 'hot'); // no interests yet: hot goes first
-  assert.ok([...from.values()].every(k => k === 'hot' || k === 'explore'));
-});
-
 test('similarRepos: alike ones first, unrelated ones left out', () => {
   const me = e('me', { topics: ['cli', 'git'], lang: 'Go', channels: ['cli'] });
   const entries = [
@@ -129,20 +120,4 @@ test('similarRepos: alike ones first, unrelated ones left out', () => {
     e('game', { topics: ['game'], lang: 'C#', channels: ['games'] }),
   ];
   assert.deepEqual(similarRepos(me, entries), ['twin', 'close']);
-});
-
-test('explainInterest names the most alike repo, else a picked channel, else a topic', () => {
-  const byId = new Map([
-    ['aider', e('aider', { topics: ['ai', 'cli', 'llm'], lang: 'Python', channels: ['ai', 'cli'] })],
-    ['doom', e('doom', { topics: ['game'], lang: 'C', channels: ['games'] })],
-  ]);
-  const signals = [{ id: 'aider', weight: 3, kind: 'likes' }, { id: 'doom', weight: 1, kind: 'opened' }];
-  const llmTool = e('x', { topics: ['llm', 'cli'], lang: 'Python', channels: ['ai', 'cli'] });
-  assert.deepEqual(explainInterest(llmTool, signals, byId), { type: 'repo', id: 'aider', kind: 'likes' });
-  const securityTool = e('y', { topics: ['pentest'], lang: 'Rust', channels: ['security'] });
-  assert.deepEqual(explainInterest(securityTool, signals, byId, ['security']), { type: 'channel', id: 'security' });
-  const profile = interestProfile(signals, byId);
-  const llmApp = e('z', { topics: ['llm', 'desktop'], lang: 'Swift', channels: ['desktop'] });
-  assert.deepEqual(explainInterest(llmApp, signals, byId, [], profile), { type: 'topic', topic: 'llm' });
-  assert.equal(explainInterest(e('w', { topics: ['web'] }), signals, byId, [], profile), null);
 });

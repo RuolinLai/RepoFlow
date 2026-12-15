@@ -32,30 +32,12 @@ export function ownerAvatar(owner, size = 40) {
 }
 
 /**
- * Why the home feed shows a repo, in a few words (src/rank/mix.js explainInterest).
- * @param {{ type: string, id?: string, kind?: string, name?: string, topic?: string } | null} reason
- */
-export function reasonText(reason) {
-  if (!reason) return '';
-  switch (reason.type) {
-    case 'repo': return t(`reason_${reason.kind}`, { name: reason.name || '' });
-    case 'channel': return t('reason_channel', { name: CATEGORIES.find(c => c.id === reason.id)?.label[contentLang()] || '' });
-    case 'topic': return t('reason_topic', { name: reason.topic });
-    case 'hot': return t('reason_hot');
-    case 'rising': return t('reason_rising');
-    default: return '';
-  }
-}
-
-/**
- * Cover on top; under it why the feed picked it (optional), the name, a row of
- * tags, two lines of summary (left out when a template cover already shows it),
- * and a row with the owner and the stars.
+ * Cover on top; under it the name, a row of tags, two lines of summary (left out
+ * when a template cover already shows it), and a row with the owner and the stars.
  * @param {object} repo a repos/{id} document
  * @param {() => void} onResize called when the card's height changes (image failed)
- * @param {{ reason?: object | null }} [o] reason: from the home feed (feed.js reasonFor)
  */
-export function createCard(repo, onResize, { reason = null } = {}) {
+export function createCard(repo, onResize) {
   const card = document.createElement('a');
   card.className = 'card';
   card.href = repoHref(repo.id);
@@ -100,8 +82,6 @@ export function createCard(repo, onResize, { reason = null } = {}) {
 
   const body = document.createElement('div');
   body.className = 'card-body';
-  const because = reasonText(reason);
-  if (because) body.append(span(`card-reason reason-${reason.type}`, because));
   const title = document.createElement('h3');
   title.textContent = repo.name;
   body.append(title);

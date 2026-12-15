@@ -5,9 +5,8 @@
 import { collection, query, orderBy, limit, startAfter, getDocs, where, documentId } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { inCategory } from './categories.js';
-import { rankFeed, interestProfile, explainInterest, SIGNAL } from '../rank/mix.js';
+import { rankFeed, interestProfile, SIGNAL } from '../rank/mix.js';
 import { openedIds, seenTimes } from './history.js';
-import { getRepo } from './repos.js';
 import { knownUser } from './auth.js';
 import { reactedIds, KINDS } from './reactions.js';
 import { pickedChannels } from './interests.js';
@@ -31,7 +30,7 @@ export function loadIndex() {
  * @param {{ saves?: string[], likes?: string[], opened?: string[] }} lists
  */
 export function signalsFrom(lists) {
-  return ['opened', ...KINDS].flatMap(k => (lists[k] || []).map(id => ({ id, weight: SIGNAL[k], kind: k })));
+  return ['opened', ...KINDS].flatMap(k => (lists[k] || []).map(id => ({ id, weight: SIGNAL[k] })));
 }
 
 /** Interest signals now: saves and likes (signed in) and opened pages (this browser). */
@@ -70,43 +69,17 @@ export function createFeed(category = null, level = null) {
   let done = false;
   let fallback = null;
   let ready = null;
-  // Why each repo is in the feed, for the line on its card (see reasonFor).
-  const from = new Map(); // id → interest, hot or explore
-  const reasons = new Map(); // id → reason, filled a page at a time
-  let why = null; // what explainInterest needs
 
   async function prepare() {
     const entries = await loadIndex();
     if (!entries) { fallback = starFeed(category, level); return; }
     const inChannel = entries.filter(e => (!category || e.channels?.includes(category)) && (!level || e.level === level));
     const byId = new Map(entries.map(e => [e.id, e]));
-    const sig = await signals();
-    const picked = pickedChannels() || [];
-    const profile = interestProfile(sig, byId, picked);
-    why = { sig, byId, picked, profile };
     order = rankFeed(inChannel, {
-      profile,
+      profile: interestProfile(await signals(), byId, pickedChannels() || []),
       seen: seenTimes(),
       seed: Math.floor(Math.random() * 2 ** 31), // a fresh mix on every visit
-      from,
     });
-  }
-
-  /** Reasons for a page of repos; a "like this repo" reason also gets that repo's name. */
-  async function explain(repos) {
-    for (const repo of repos) {
-      const entry = why.byId.get(repo.id);
-      const kind = from.get(repo.id);
-      let r = null;
-      if (kind === 'interest' && entry) r = explainInterest(entry, why.sig, why.byId, why.picked, why.profile);
-      else if (kind === 'hot') r = { type: 'hot' };
-      else if (kind === 'explore' && entry?.source === 'rising') r = { type: 'rising' };
-      if (r) reasons.set(repo.id, r);
-    }
-    await Promise.all([...reasons.values()].filter(r => r.type === 'repo' && !r.name).map(async r => {
-      const other = await getRepo(r.id, { poolOnly: true }).catch(() => null);
-      r.name = other?.name || r.id.split('__').pop();
-    }));
   }
 
   return {
@@ -122,11 +95,8 @@ export function createFeed(category = null, level = null) {
         out.push(...await fetchRepos(ids));
       }
       done = at >= order.length;
-      await explain(out).catch(e => console.warn('no reasons', e));
       return out;
     },
-    /** Why this repo is in the feed: { type: 'repo'|'channel'|'topic'|'hot'|'rising', ... }, or null. */
-    reasonFor(id) { return reasons.get(id) || null; },
   };
 }
 
