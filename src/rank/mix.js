@@ -91,6 +91,12 @@ export function topicIdf(entries) {
 /** A feature's weight in a repo: a topic by its rarity, a language or channel 1. */
 const featureWeight = (f, idf) => (broad(f) ? 1 : idf?.get(f) ?? 1);
 
+// A repo can have up to 20 topics. In the profile, one with more than TOPIC_REF has
+// its topics scaled by sqrt(TOPIC_REF / count), so liking a 20-topic repo does not
+// outweigh liking a 4-topic one: its topics share the weight a few would have had.
+const TOPIC_REF = 5;
+const topicShare = n => Math.sqrt(TOPIC_REF / Math.max(n, TOPIC_REF));
+
 /**
  * The reader's interests: each feature's total weight over the repos they reacted
  * to, plus the channels they picked themselves.
@@ -106,7 +112,8 @@ export function interestProfile(signals, byId, picked = [], idf = null) {
   for (const { id, weight } of signals) {
     const entry = byId.get(id);
     if (!entry) continue;
-    for (const f of features(entry)) add(f, weight * (broad(f) ? BROAD_WEIGHT : featureWeight(f, idf)));
+    const share = topicShare(new Set((entry.topics || []).map(t => t.toLowerCase())).size);
+    for (const f of features(entry)) add(f, weight * (broad(f) ? BROAD_WEIGHT : featureWeight(f, idf) * share));
   }
   for (const ch of picked) add(`c:${ch}`, SIGNAL.picked);
   let sq = 0;
@@ -217,7 +224,8 @@ const skippable = f => f.startsWith('t:') || f.startsWith('c:'); // a language i
  * @param {Iterable<string>} seenIds repos shown to this reader recently
  * @param {Set<string>} engagedIds repos they opened, liked or saved
  * @param {Map<string, object>} byId feed entries
- * @returns {Map<string, number> | null} feature → factor below 1, only for the skipped ones; null: too little data
+ * @returns {Map<string, number> | null} feature → factor, 1 for one opened as often as usual or more,
+ *   for every topic and channel among the seen cards; null: too little data
  */
 export function skipFactors(seenIds, engagedIds, byId) {
   const shown = new Map();
@@ -239,17 +247,29 @@ export function skipFactors(seenIds, engagedIds, byId) {
   const out = new Map();
   for (const [f, n] of shown) {
     const rate = ((opened.get(f) || 0) + SKIP_PRIOR * base) / (n + SKIP_PRIOR);
-    if (rate < base) out.set(f, Math.max(SKIP_FLOOR, rate / base));
+    out.set(f, Math.min(1, Math.max(SKIP_FLOOR, rate / base)));
   }
   return out;
 }
 
-/** The share of its key a repo keeps: its most skipped topic or channel decides. */
-export function skipMultiplier(factors, entry) {
+/**
+ * The share of its key a repo keeps: the average factor of its topics and channels
+ * the reader has seen, a rare topic counting more than a common one (topicIdf).
+ * Topics never seen say nothing and are left out, so one skipped topic does not
+ * sink a repo with many topics, nor do unseen ones hide it.
+ * @param {Map<string, number> | null} [idf] from topicIdf
+ */
+export function skipMultiplier(factors, entry, idf = null) {
   if (!factors?.size) return 1;
-  let m = 1;
-  for (const f of features(entry)) m = Math.min(m, factors.get(f) ?? 1);
-  return m;
+  let sum = 0, total = 0;
+  for (const f of new Set(features(entry))) {
+    const factor = factors.get(f);
+    if (factor === undefined) continue;
+    const w = featureWeight(f, idf);
+    sum += factor * w;
+    total += w;
+  }
+  return total ? sum / total : 1;
 }
 
 /**
@@ -265,7 +285,8 @@ export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, 
   // not flatten the rest to 1×.
   const logMax = Math.log1p(Math.max(1e-9, ...entries.map(e => e.score || 0)));
   const byId = new Map(entries.map(e => [e.id, e]));
-  const skip = new Map(entries.map(e => [e.id, skipMultiplier(skips, e)]));
+  const skipIdf = skips?.size ? profile?.idf ?? topicIdf(entries) : null;
+  const skip = new Map(entries.map(e => [e.id, skipMultiplier(skips, e, skipIdf)]));
 
   const order = list => {
     const interest = profile?.norm
@@ -320,5 +341,6 @@ export function similarRepos(entry, entries, n = 8) {
 
 // Alike enough to show: at least one shared topic, and about one shared topic plus
 // the language or a channel. One shared topic alone, or only the language and a
-// channel, is not.
-const SIMILAR_MIN = 0.3;
+// channel, is not. (0.27, not 0.3: with all of a repo's topics, up to 20, rather
+// than the first 8, similarities come out a little lower.)
+const SIMILAR_MIN = 0.27;

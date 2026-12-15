@@ -184,7 +184,7 @@ test('skipFactors: a topic seen often and never opened counts against its repos'
   const engaged = new Set(['cli0', 'cli1', 'cli2', 'cli3']); // opened 4 CLI tools, no crypto
   const f = skipFactors(seen, engaged, byId);
   assert.ok(f.get('t:crypto') < 0.6, String(f.get('t:crypto')));
-  assert.equal(f.has('t:cli'), false); // opened more than usual: no penalty (and no bonus)
+  assert.equal(f.get('t:cli'), 1); // opened more than usual: no penalty (and no bonus)
   assert.ok(skipMultiplier(f, entries[0]) < 1);
   assert.equal(skipMultiplier(f, entries[25]), 1);
   // Too few cards seen, or nothing ever opened: no verdict.
@@ -215,4 +215,26 @@ test('rankFeed: skipped topics move down the interest and hot lists', () => {
   const withSkips = rankFeed(entries, { profile, seed: 4, skips }).slice(0, 10);
   const crypto = l => l.filter(id => id.startsWith('crypto')).length;
   assert.ok(crypto(withSkips) < crypto(without), `${crypto(withSkips)} < ${crypto(without)}`);
+});
+
+test('interestProfile: a repo with many topics does not outweigh one with a few', () => {
+  const many = e('many', { topics: Array.from({ length: 20 }, (_, i) => `m${i}`) });
+  const few = e('few', { topics: ['a', 'b', 'c', 'd'] });
+  const p = interestProfile([{ id: 'many', weight: 1 }, { id: 'few', weight: 1 }], new Map([['many', many], ['few', few]]));
+  const mass = prefix => [...p.weights].filter(([f]) => f.startsWith(prefix)).reduce((s, [, w]) => s + w * w, 0);
+  const manyMass = [...p.weights].filter(([f]) => f.startsWith('t:m')).reduce((s, [, w]) => s + w * w, 0);
+  const fewMass = ['t:a', 't:b', 't:c', 't:d'].reduce((s, f) => s + p.weights.get(f) ** 2, 0);
+  assert.ok(manyMass <= fewMass * 1.3, `${manyMass} vs ${fewMass}`);
+  assert.ok(mass('t:') > 0);
+  // Up to TOPIC_REF topics nothing changes.
+  assert.equal(p.weights.get('t:a'), 1);
+});
+
+test('skipMultiplier: one skipped topic among many seen, liked ones does not sink a repo', () => {
+  const factors = new Map([['t:crypto', 0.4], ['t:cli', 1], ['t:rust', 1], ['t:terminal', 1]]);
+  const mostlyLiked = e('x', { topics: ['crypto', 'cli', 'rust', 'terminal'] });
+  const onlyCrypto = e('y', { topics: ['crypto', 'never-seen-1', 'never-seen-2'] });
+  assert.ok(skipMultiplier(factors, mostlyLiked) > 0.8);
+  assert.equal(skipMultiplier(factors, onlyCrypto), 0.4); // unseen topics say nothing
+  assert.equal(skipMultiplier(factors, e('z', { topics: ['other'] })), 1);
 });

@@ -245,7 +245,7 @@ const entries = (await store.allRepos()).map(r => ({
   score: repoScore(r, byRepo.get(r.id), now),
   source: r.source || 'trending',
   lang: r.language || null,
-  topics: (r.topics || []).slice(0, 8),
+  topics: (r.topics || []).slice(0, 20), // all of them (GitHub allows 20, listed alphabetically, so a shorter cut drops the wrong ones)
   channels: categoriesOf(r),
   level: r.level ?? null,
 }));
