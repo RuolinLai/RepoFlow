@@ -34,6 +34,9 @@ function openedHere() {
 /** Ids of detail pages opened in this browser, newest first. */
 export const openedIds = () => openedHere().map(([id]) => id);
 
+/** Detail pages opened in this browser, newest first, as [id, ms] pairs (0: an old entry, time unknown). */
+export const openedTimes = () => openedHere();
+
 export function markOpened(id) {
   const now = Date.now();
   write(OPENED, [[id, now], ...openedHere().filter(([x]) => x !== id)].slice(0, MAX_OPENED));

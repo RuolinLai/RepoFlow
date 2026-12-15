@@ -2,7 +2,9 @@
 // writes (feed/{n}: one small entry per repo). Pure functions, unit-tested.
 //
 //   60% interest  repos like the ones this reader liked, saved or opened, or in the
-//                 channels they picked (cosine similarity)
+//                 channels they picked (cosine similarity). A rare shared topic
+//                 counts more than a common one; recent signals count more than old
+//                 ones; and the list is spread out so one topic does not fill a page.
 //   20% hot       highest expected score (src/rank/score.js)
 //   20% explore   random, rising projects twice as likely
 //
@@ -17,6 +19,22 @@ export const MIX = { interest: 6, hot: 2, explore: 2 };
  * the reader chose themselves (on their first visit, or on the profile page).
  */
 export const SIGNAL = { saves: 5, likes: 3, opened: 1, picked: 3 };
+
+// Interests drift: a signal loses half its weight every SIGNAL_HALF_LIFE days, down
+// to SIGNAL_FLOOR of it, so an old save still says something.
+export const SIGNAL_HALF_LIFE = 60;
+const SIGNAL_FLOOR = 0.3;
+const DAY = 864e5;
+
+/**
+ * The weight of one signal.
+ * @param {string} kind saves, likes or opened
+ * @param {number} [at] ms when it was made; 0 or missing: long ago
+ */
+export function signalWeight(kind, at = 0, now = Date.now()) {
+  const age = at ? Math.max(0, now - at) / DAY : Infinity;
+  return (SIGNAL[kind] || 0) * (SIGNAL_FLOOR + (1 - SIGNAL_FLOOR) * 0.5 ** (age / SIGNAL_HALF_LIFE));
+}
 
 // A shared language or channel says less than a shared topic (two C++ repos can
 // be anything; a channel is broad).
@@ -46,26 +64,52 @@ export function features(entry) {
   return f;
 }
 
+// Below this many repos, topic counts say too little to weigh topics by them.
+const IDF_MIN_POOL = 20;
+const IDF_RANGE = [0.25, 1.5];
+
+/**
+ * How much a shared topic says, by how few repos in the pool have it: a topic in
+ * about 10 repos weighs 1, one in a tenth of the pool (ai, python) about a third,
+ * one in two or three repos up to 1.5.
+ * @returns {Map<string, number> | null} 't:topic' → weight; null for a small pool
+ */
+export function topicIdf(entries) {
+  const n = entries.length;
+  if (n < IDF_MIN_POOL) return null;
+  const df = new Map();
+  for (const e of entries) {
+    for (const t of new Set((e.topics || []).map(t => `t:${t.toLowerCase()}`))) df.set(t, (df.get(t) || 0) + 1);
+  }
+  const scale = Math.log(n / 10);
+  const [lo, hi] = IDF_RANGE;
+  return new Map([...df].map(([t, d]) => [t, Math.min(hi, Math.max(lo, Math.log(n / d) / scale))]));
+}
+
+/** A feature's weight in a repo: a topic by its rarity, a language or channel 1. */
+const featureWeight = (f, idf) => (broad(f) ? 1 : idf?.get(f) ?? 1);
+
 /**
  * The reader's interests: each feature's total weight over the repos they reacted
  * to, plus the channels they picked themselves.
  * @param {{ id: string, weight: number }[]} signals
  * @param {Map<string, object>} byId feed entries by id
  * @param {string[]} [picked] channel ids
- * @returns {{ weights: Map<string, number>, norm: number }}
+ * @param {Map<string, number> | null} [idf] from topicIdf; without it every topic weighs the same
+ * @returns {{ weights: Map<string, number>, norm: number, idf: Map<string, number> | null }}
  */
-export function interestProfile(signals, byId, picked = []) {
+export function interestProfile(signals, byId, picked = [], idf = null) {
   const weights = new Map();
   const add = (f, w) => weights.set(f, (weights.get(f) || 0) + w);
   for (const { id, weight } of signals) {
     const entry = byId.get(id);
     if (!entry) continue;
-    for (const f of features(entry)) add(f, weight * (broad(f) ? BROAD_WEIGHT : 1));
+    for (const f of features(entry)) add(f, weight * (broad(f) ? BROAD_WEIGHT : featureWeight(f, idf)));
   }
   for (const ch of picked) add(`c:${ch}`, SIGNAL.picked);
   let sq = 0;
   for (const w of weights.values()) sq += w * w;
-  return { weights, norm: Math.sqrt(sq) };
+  return { weights, norm: Math.sqrt(sq), idf };
 }
 
 /** Cosine similarity between the profile and a repo's features, 0 to 1 (sparse repos damped). */
@@ -73,8 +117,55 @@ export function similarity(profile, entry) {
   const f = features(entry);
   if (!profile.norm || !f.length) return 0;
   let dot = 0;
-  for (const x of f) dot += profile.weights.get(x) || 0;
-  return dot / (profile.norm * Math.sqrt(Math.max(f.length, MIN_FEATURES)));
+  let sq = 0;
+  for (const x of f) {
+    const w = featureWeight(x, profile.idf);
+    dot += (profile.weights.get(x) || 0) * w;
+    sq += w * w;
+  }
+  return dot / (profile.norm * Math.sqrt(Math.max(sq, MIN_FEATURES)));
+}
+
+// The interest list is spread out: a repo loses DIVERSITY of its key for each of the
+// last DIVERSITY_WINDOW picks that shares its strongest topic, so a reader who likes
+// one CLI tool does not get a page of nothing but CLI tools. Only the head of the
+// list is spread; past it, the order matters little.
+const DIVERSITY = 0.7;
+const DIVERSITY_WINDOW = 6;
+const DIVERSITY_HEAD = 300;
+
+/**
+ * @param {[string, number][]} ranked [id, key], highest key first
+ * @param {Map<string, object>} byId
+ * @param {ReturnType<typeof interestProfile>} profile
+ * @returns {string[]} ids
+ */
+export function diversify(ranked, byId, profile) {
+  // The topic (or, without topics, the channel) that most explains each match.
+  const mainOf = id => {
+    let best = null, bestW = 0;
+    for (const f of features(byId.get(id) || {})) {
+      if (f.startsWith('l:')) continue;
+      const w = (profile.weights.get(f) || 0) * featureWeight(f, profile.idf) * (broad(f) ? 0.5 : 1);
+      if (w > bestW) { best = f; bestW = w; }
+    }
+    return best;
+  };
+  const head = ranked.slice(0, DIVERSITY_HEAD).map(([id, key]) => ({ id, key, main: mainOf(id) }));
+  const out = [];
+  const recent = [];
+  while (head.length) {
+    let at = 0, best = -1;
+    head.forEach((c, i) => {
+      const k = c.key * DIVERSITY ** recent.filter(m => m && m === c.main).length;
+      if (k > best) { best = k; at = i; }
+    });
+    const [c] = head.splice(at, 1);
+    out.push(c.id);
+    recent.push(c.main);
+    if (recent.length > DIVERSITY_WINDOW) recent.shift();
+  }
+  return [...out, ...ranked.slice(DIVERSITY_HEAD).map(([id]) => id)];
 }
 
 /**
@@ -115,15 +206,18 @@ export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, 
   // Random keys drawn once, before splitting, so seen and unseen use the same draw.
   // Weighted random order (Efraimidis–Spirakis): key = u^(1/w), larger first.
   const exploreKey = new Map(entries.map(e => [e.id, random() ** (1 / (e.source === 'rising' ? 2 : 1))]));
-  const maxScore = Math.max(1e-9, ...entries.map(e => e.score));
+  // Popularity helps a match by up to 2×, on a log scale, so one runaway repo does
+  // not flatten the rest to 1×.
+  const logMax = Math.log1p(Math.max(1e-9, ...entries.map(e => e.score || 0)));
+  const byId = new Map(entries.map(e => [e.id, e]));
 
   const order = list => {
     const interest = profile?.norm
-      ? list.map(e => [e.id, similarity(profile, e) * (1 + e.score / maxScore)]).filter(([, k]) => k > 0)
+      ? list.map(e => [e.id, similarity(profile, e) * (1 + Math.log1p(Math.max(0, e.score || 0)) / logMax)]).filter(([, k]) => k > 0)
       : [];
     const byKey = pairs => pairs.sort((a, b) => b[1] - a[1]).map(([id]) => id);
     return weightedMerge([
-      { items: byKey(interest), weight: mix.interest },
+      { items: diversify(interest.sort((a, b) => b[1] - a[1]), byId, profile), weight: mix.interest },
       { items: byKey(list.map(e => [e.id, e.score])), weight: mix.hot },
       { items: byKey(list.map(e => [e.id, exploreKey.get(e.id)])), weight: mix.explore },
     ]);
@@ -154,7 +248,7 @@ export function topInterests(profile) {
  * @returns {string[]} ids
  */
 export function similarRepos(entry, entries, n = 8) {
-  const profile = interestProfile([{ id: entry.id, weight: 1 }], new Map([[entry.id, entry]]));
+  const profile = interestProfile([{ id: entry.id, weight: 1 }], new Map([[entry.id, entry]]), [], topicIdf(entries));
   const maxScore = Math.max(1e-9, ...entries.map(e => e.score || 0));
   return entries
     .filter(e => e.id !== entry.id)

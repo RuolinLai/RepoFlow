@@ -6,11 +6,11 @@ import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
 import { getRepo } from './repos.js';
 import { onUser, signIn, signOutUser } from './auth.js';
-import { reactedIds, changeCount } from './reactions.js';
+import { reactedTimes, changeCount } from './reactions.js';
 import { meHref } from './router.js';
-import { openedIds, historyIds, seenTimes } from './history.js';
-import { loadIndex, signalsFrom } from './feed.js';
-import { interestProfile, topInterests } from '../rank/mix.js';
+import { openedIds, openedTimes, historyIds, seenTimes } from './history.js';
+import { loadIndex, profileFor } from './feed.js';
+import { topInterests } from '../rank/mix.js';
 import { CATEGORIES } from './categories.js';
 import { channelIcon } from './template-cover.js';
 import { pickedChannels, setPickedChannels, channelPicker } from './interests.js';
@@ -85,8 +85,6 @@ export function createProfile() {
     const entries = await loadIndex();
     if (n !== loadId) return;
     if (!entries) { interests.hidden = true; return; }
-    const byId = new Map(entries.map(e => [e.id, e]));
-    const signals = signalsFrom(lists);
 
     const title = document.createElement('h2');
     title.textContent = t('interestsTitle');
@@ -103,7 +101,7 @@ export function createProfile() {
     body.className = 'int-body';
 
     const draw = () => {
-      const top = topInterests(interestProfile(signals, byId, pickedChannels() || []));
+      const top = topInterests(profileFor(lists, entries));
       if (!top.channels.length && !top.topics.length) {
         body.replaceChildren(Object.assign(document.createElement('p'), { className: 'int-empty', textContent: t('interestsEmpty') }));
         return;
@@ -189,15 +187,16 @@ export function createProfile() {
 
     try {
       // Signed out there are no saves or likes, but history is kept in this browser.
-      const [saves, likes, opened] = await Promise.all([
-        user ? reactedIds(user.uid, 'saves') : [],
-        user ? reactedIds(user.uid, 'likes') : [],
+      const [savedAt, likedAt, opened] = await Promise.all([
+        user ? reactedTimes(user.uid, 'saves') : [],
+        user ? reactedTimes(user.uid, 'likes') : [],
         historyIds(user),
       ]);
+      const [saves, likes] = [savedAt, likedAt].map(pairs => pairs.map(([id]) => id));
       if (n !== loadId) return;
       counts = { saves: saves.length, likes: likes.length, history: opened.length };
       paintHead(user, counts);
-      paintInterests({ saves, likes, opened: openedIds() }, n).catch(e => console.warn('interests not shown', e));
+      paintInterests({ saves: savedAt, likes: likedAt, opened: openedTimes() }, n).catch(e => console.warn('interests not shown', e));
 
       if (tab !== 'history' && !user) {
         const b = document.createElement('button');

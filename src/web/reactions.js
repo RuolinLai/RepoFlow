@@ -28,8 +28,13 @@ export async function setReaction(uid, kind, repoId, on) {
   else await deleteDoc(ref(uid, kind, repoId));
 }
 
+/** The repos this user liked or saved, newest first, as [id, ms] pairs. */
+export async function reactedTimes(uid, kind) {
+  const snap = await getDocs(query(collection(db, 'users', uid, kind), orderBy('createdAt', 'desc')));
+  return snap.docs.map(d => [d.id, d.get('createdAt')?.toMillis?.() ?? Date.now()]); // pending write: just now
+}
+
 /** The repo ids this user liked or saved, newest first. */
 export async function reactedIds(uid, kind) {
-  const snap = await getDocs(query(collection(db, 'users', uid, kind), orderBy('createdAt', 'desc')));
-  return snap.docs.map(d => d.id);
+  return (await reactedTimes(uid, kind)).map(([id]) => id);
 }

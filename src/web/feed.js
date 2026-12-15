@@ -5,10 +5,10 @@
 import { collection, query, orderBy, limit, startAfter, getDocs, where, documentId } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { inCategory } from './categories.js';
-import { rankFeed, interestProfile, SIGNAL } from '../rank/mix.js';
-import { openedIds, seenTimes } from './history.js';
+import { rankFeed, interestProfile, signalWeight, topicIdf } from '../rank/mix.js';
+import { openedTimes, seenTimes } from './history.js';
 import { knownUser } from './auth.js';
-import { reactedIds, KINDS } from './reactions.js';
+import { reactedTimes, KINDS } from './reactions.js';
 import { pickedChannels } from './interests.js';
 
 export const PAGE_SIZE = 24;
@@ -26,22 +26,32 @@ export function loadIndex() {
 }
 
 /**
- * Interest signals from lists of ids: saves and likes (signed in) and opened pages.
- * @param {{ saves?: string[], likes?: string[], opened?: string[] }} lists
+ * Interest signals: saves and likes (signed in) and opened pages, newer ones
+ * weighing more (src/rank/mix.js signalWeight).
+ * @param {{ saves?: [string, number][], likes?: [string, number][], opened?: [string, number][] }} lists [id, ms] pairs
  */
-export function signalsFrom(lists) {
-  return ['opened', ...KINDS].flatMap(k => (lists[k] || []).map(id => ({ id, weight: SIGNAL[k] })));
+export function signalsFrom(lists, now = Date.now()) {
+  return ['opened', ...KINDS].flatMap(k => (lists[k] || []).map(([id, at]) => ({ id, weight: signalWeight(k, at, now) })));
 }
 
-/** Interest signals now: saves and likes (signed in) and opened pages (this browser). */
-async function signals() {
-  const lists = { opened: openedIds() };
+/** The lists signals are made from, now: saves and likes (signed in) and opened pages (this browser). */
+async function signalLists() {
+  const lists = { opened: openedTimes() };
   const user = await knownUser();
   if (user) {
-    const got = await Promise.all(KINDS.map(k => reactedIds(user.uid, k).catch(() => [])));
+    const got = await Promise.all(KINDS.map(k => reactedTimes(user.uid, k).catch(() => [])));
     KINDS.forEach((k, i) => { lists[k] = got[i]; });
   }
-  return signalsFrom(lists);
+  return lists;
+}
+const signals = async () => signalsFrom(await signalLists());
+
+/**
+ * The reader's interest profile over the feed index (the same for the home feed
+ * and the profile page's "Your interests").
+ */
+export function profileFor(lists, entries, picked = pickedChannels() || []) {
+  return interestProfile(signalsFrom(lists), new Map(entries.map(e => [e.id, e])), picked, topicIdf(entries));
 }
 
 /** A first visit: never asked about channels, and nothing liked, saved or opened yet. */
@@ -74,9 +84,8 @@ export function createFeed(category = null, level = null) {
     const entries = await loadIndex();
     if (!entries) { fallback = starFeed(category, level); return; }
     const inChannel = entries.filter(e => (!category || e.channels?.includes(category)) && (!level || e.level === level));
-    const byId = new Map(entries.map(e => [e.id, e]));
     order = rankFeed(inChannel, {
-      profile: interestProfile(await signals(), byId, pickedChannels() || []),
+      profile: profileFor(await signalLists(), entries),
       seen: seenTimes(),
       seed: Math.floor(Math.random() * 2 ** 31), // a fresh mix on every visit
     });

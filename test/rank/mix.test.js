@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos } from '../../src/rank/mix.js';
+import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos, topicIdf, signalWeight, SIGNAL_HALF_LIFE, diversify } from '../../src/rank/mix.js';
 
 const e = (id, over = {}) => ({ id, score: 1, topics: [], lang: null, source: 'trending', ...over });
 
@@ -120,4 +120,44 @@ test('similarRepos: alike ones first, unrelated ones left out', () => {
     e('game', { topics: ['game'], lang: 'C#', channels: ['games'] }),
   ];
   assert.deepEqual(similarRepos(me, entries), ['twin', 'close']);
+});
+
+test('topicIdf: a rare shared topic weighs more than a common one; a small pool has none', () => {
+  const pool = Array.from({ length: 200 }, (_, i) => e(`r${i}`, { topics: i < 100 ? ['ai'] : i < 103 ? ['qemu'] : [] }));
+  const idf = topicIdf(pool);
+  assert.ok(idf.get('t:qemu') > 1 && idf.get('t:ai') < 0.5, [...idf].join());
+  assert.equal(topicIdf(pool.slice(0, 10)), null);
+
+  // Liked one repo with both topics: the one sharing the rare topic ranks first.
+  const liked = e('liked', { topics: ['ai', 'qemu'] });
+  const p = interestProfile([{ id: 'liked', weight: 1 }], new Map([['liked', liked]]), [], idf);
+  assert.ok(similarity(p, e('x', { topics: ['qemu'] })) > similarity(p, e('y', { topics: ['ai'] })));
+});
+
+test('signalWeight: newer signals weigh more, old ones keep a floor', () => {
+  const now = Date.UTC(2026, 0, 1);
+  const day = 864e5;
+  assert.equal(signalWeight('saves', now, now), SIGNAL.saves);
+  const half = signalWeight('saves', now - SIGNAL_HALF_LIFE * day, now);
+  assert.ok(half < SIGNAL.saves && half > SIGNAL.saves / 2);
+  const old = signalWeight('saves', 0, now);
+  assert.ok(old > 0 && old < half);
+  assert.equal(signalWeight('nope', now, now), 0);
+});
+
+test('diversify: one topic does not fill the head of the interest list', () => {
+  const entries = [
+    ...Array.from({ length: 10 }, (_, i) => e(`cli${i}`, { topics: ['cli'] })),
+    ...Array.from({ length: 10 }, (_, i) => e(`git${i}`, { topics: ['git'] })),
+  ];
+  const byId = new Map(entries.map(x => [x.id, x]));
+  const profile = interestProfile([{ id: 'cli0', weight: 3 }, { id: 'git0', weight: 2 }], byId);
+  const ranked = entries.map(x => [x.id, similarity(profile, x)]).sort((a, b) => b[1] - a[1]);
+  assert.ok(ranked.slice(0, 10).every(([id]) => id.startsWith('cli'))); // before: all cli
+  const out = diversify(ranked, byId, profile);
+  assert.equal(out.length, 20);
+  assert.equal(new Set(out).size, 20);
+  const git = out.slice(0, 10).filter(id => id.startsWith('git')).length;
+  assert.ok(git >= 3, out.join());
+  assert.equal(out[0], 'cli0');
 });
