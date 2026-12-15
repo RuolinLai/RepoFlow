@@ -139,32 +139,83 @@ button { font: inherit; }
 .filter-option.active { background: var(--text); border-color: var(--text); color: #fff; font-weight: 600; }
 
 /* ---------- lists (home, search, profile) ---------- */
+:root { --bleed-x: calc(-1 * clamp(16px, 3vw, 40px)); }
 .feed { max-width: 1680px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 40px) 48px; }
 .grid { position: relative; }
 #sentinel { height: 1px; }
 .status { text-align: center; color: var(--muted); font-size: 14px; min-height: 1.5em; }
 .page-title { margin: 12px 0 22px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
 
-/* ---------- profile ---------- */
-.me-head { display: flex; align-items: center; gap: 28px; margin: 8px 0 32px; padding: 0 clamp(0px, 4vw, 48px); }
+/* ---------- profile: a header on the blurred avatar, then a white sheet with the tabs ---------- */
 .me-head:empty { display: none; }
+/* signed in, the header fills the column edge to edge from the very top, and the
+   search bar floats over it, clear until the page scrolls */
+#me:has(.me-head.on) { padding-top: 0; }
+.on-me:has(.me-head.on) .top {
+  position: fixed; top: 0; left: var(--side); right: 0;
+  background: transparent; backdrop-filter: none; transition: background .2s;
+}
+.on-me.scrolled:has(.me-head.on) .top { background: rgb(255 255 255 / .38); backdrop-filter: blur(16px); }
+.on-me.scrolled.past-head:has(.me-head.on) .top { background: rgb(255 255 255 / .92); backdrop-filter: blur(12px); }
+.me-head.on {
+  position: relative; isolation: isolate; overflow: hidden;
+  margin: 0 var(--bleed-x); padding: calc(var(--top-h, 76px) + 44px) clamp(28px, 5vw, 72px) 60px; color: #fff;
+}
+.me-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(135deg, #3d7bf0, #1f3f8c); }
+.me-bg img {
+  position: absolute; inset: -20%; width: 140%; height: 140%; object-fit: cover;
+  filter: blur(40px) saturate(1.2);
+}
+.me-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .34), rgb(0 0 0 / .5)); }
+.me-top { display: flex; align-items: center; gap: 28px; }
 .me-avatar {
   flex: none; display: grid; place-items: center; width: 112px; height: 112px; overflow: hidden; border-radius: 50%;
   background: var(--accent); color: #fff; font-size: 44px; font-weight: 800;
-  box-shadow: 0 0 0 4px var(--card), 0 4px 18px rgb(0 0 0 / .08);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / .92), 0 6px 22px rgb(0 0 0 / .18);
 }
 .me-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.me-info { display: grid; justify-items: start; gap: 14px; min-width: 0; }
-.me-info h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; word-break: break-word; }
+.me-avatar.blank { background: rgb(255 255 255 / .22); backdrop-filter: blur(6px); }
+.me-avatar.blank svg { width: 56%; height: 56%; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
+.me-info { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.me-info h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; word-break: break-word; text-shadow: 0 1px 8px rgb(0 0 0 / .15); }
+.me-sub { margin: 0; font-size: 14px; color: rgb(255 255 255 / .74); word-break: break-all; }
+.me-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.me-chip {
+  padding: 4px 12px; border-radius: 999px; font-size: 12.5px;
+  background: rgb(255 255 255 / .18); backdrop-filter: blur(6px);
+}
+.me-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px 28px; flex-wrap: wrap; margin-top: 30px; }
+.me-stats { display: flex; gap: 40px; }
+.me-stat { display: grid; gap: 3px; color: #fff; text-decoration: none; }
+.me-stat b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.me-stat span { font-size: 13px; color: rgb(255 255 255 / .72); }
+.me-stat:hover span, .me-stat.active span { color: #fff; }
+.me-out {
+  padding: 9px 26px; border-radius: 999px; cursor: pointer; color: #fff; font-size: 14.5px;
+  border: 1px solid rgb(255 255 255 / .75); background: rgb(255 255 255 / .1);
+}
+.me-out:hover { background: rgb(255 255 255 / .22); }
+.me-in { border-color: #fff; background: #fff; color: var(--text); font-weight: 600; }
+.me-in:hover { background: rgb(255 255 255 / .88); }
 .btn.outline { cursor: pointer; border-radius: 999px; padding: 7px 18px; background: var(--card); }
 .btn.outline:hover { border-color: #c9c6bd; }
+
+/* the sheet rises over the bottom of the header */
 .tabs {
-  display: flex; justify-content: center; gap: 8px;
-  margin: 0 0 24px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+  position: sticky; top: var(--top-h, 76px); z-index: 5; display: flex; justify-content: center; gap: 24px;
+  margin: 0 0 24px; padding: 6px 0 0; border-bottom: 1px solid var(--line); background: var(--bg);
 }
-.tab { padding: 9px 22px; border-radius: 999px; color: #57564f; text-decoration: none; font-size: 16px; }
+.me-head.on + .tabs { margin: -24px var(--bleed-x) 24px; padding-top: 14px; border-radius: 24px 24px 0 0; transition: border-radius .15s; }
+.past-head .me-head.on + .tabs { border-radius: 0; } /* stuck under the search bar */
+.tab {
+  position: relative; padding: 8px 6px 14px; color: var(--muted); text-decoration: none; font-size: 16.5px;
+}
 .tab:hover { color: var(--text); }
-.tab.active { background: var(--pill-bg); color: var(--text); font-weight: 700; }
+.tab.active { color: var(--text); font-weight: 700; }
+.tab.active::after {
+  content: ''; position: absolute; left: 50%; bottom: -1px; translate: -50% 0;
+  width: 26px; height: 3px; border-radius: 3px; background: var(--accent);
+}
 /* ---------- interests page: a header with the numbers, then open sections split by hairlines ---------- */
 .int-page { max-width: 1120px; margin: 0 auto; padding: 8px clamp(0px, 2vw, 24px) 0; }
 .int-head {
@@ -648,7 +699,13 @@ a.int-legend-row:hover, .int-legend-row.on { background: #f5f4f0; }
   .brand, .side-account, .side-foot { display: none; }
   .side-nav { display: flex; gap: 48px; }
   .shell { padding-bottom: 64px; }
-  .me-head { gap: 18px; }
+  .me-head.on { padding: calc(var(--top-h, 76px) + 32px) 20px 48px; }
+  .me-top { gap: 18px; }
+  .me-info h1 { font-size: 22px; }
+  .me-stats { gap: 28px; }
+  .me-stat b { font-size: 19px; }
+  .me-head.on + .tabs { margin-top: -20px; border-radius: 20px 20px 0 0; }
+  .tabs { gap: 14px; }
   .welcome { padding: 18px 18px 20px; }
   .int-head { padding-bottom: 22px; }
   .int-head h1 { font-size: 24px; }

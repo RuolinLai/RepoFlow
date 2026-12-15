@@ -43,7 +43,9 @@ byId('search-form').addEventListener('submit', e => {
 
 // ---------- account (sidebar) ----------
 const account = byId('account');
+const statsLink = document.querySelector('.side-link[data-route="interests"]');
 onUser(user => {
+  statsLink.hidden = !user; // Statistics only signed in
   if (!user) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -98,6 +100,8 @@ async function route() {
 
   // The detail page has its own header; the sidebar and search bar make way.
   document.body.classList.toggle('on-detail', r.name === 'repo');
+  // The profile's header runs up under the search bar, which stays clear until the page scrolls.
+  document.body.classList.toggle('on-me', r.name === 'me');
   for (const a of document.querySelectorAll('.side-link')) a.classList.toggle('active', a.dataset.route === r.name);
   searchInput.value = r.name === 'search' ? r.q : '';
   if (r.name === 'repo') {
@@ -110,7 +114,21 @@ async function route() {
   else if (r.name === 'search') search.show(r.q);
   else if (r.name === 'interests') interests.show();
   else profile.show(r.tab);
+  requestAnimationFrame(onScroll); // a page that opens at the top fires no scroll event
 }
+
+// The search bar over the profile's header: clear at the top, lightly frosted while
+// the header is still under it, then the usual white once the tabs reach it.
+const topBar = document.querySelector('.top');
+// Its height, for the profile's header (which starts under it) and the tabs (which stick below it).
+new ResizeObserver(() => document.documentElement.style.setProperty('--top-h', `${topBar.offsetHeight}px`)).observe(topBar);
+function onScroll() {
+  const head = document.querySelector('#me:not([hidden]) .me-head.on');
+  document.body.classList.toggle('scrolled', scrollY > 8);
+  // the white sheet covers the header's last 24px
+  document.body.classList.toggle('past-head', !head || head.getBoundingClientRect().bottom - 24 <= topBar.offsetHeight);
+}
+addEventListener('scroll', onScroll, { passive: true });
 
 // Each list restores its own scroll position.
 history.scrollRestoration = 'manual';

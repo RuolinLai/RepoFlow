@@ -22,11 +22,18 @@ export function createInterestsPage() {
 
   async function load(user) {
     const n = ++loadId;
+    // Statistics are for signed-in readers only; the profile asks to sign in.
+    if (!user) {
+      interests.hidden = true;
+      status.textContent = '';
+      location.replace('#/me');
+      return;
+    }
     if (interests.hidden) status.textContent = t('loading');
     try {
       const [savedAt, likedAt] = await Promise.all([
-        user ? reactedTimes(user.uid, 'saves') : [],
-        user ? reactedTimes(user.uid, 'likes') : [],
+        reactedTimes(user.uid, 'saves'),
+        reactedTimes(user.uid, 'likes'),
       ]);
       if (n !== loadId) return;
       await paintInterests({ saves: savedAt, likes: likedAt, opened: openedTimes() }, n);

@@ -31,6 +31,8 @@ const STRINGS = {
     tabSaves: '收藏',
     tabLikes: '赞过',
     tabHistory: '历史记录',
+    joined: '{date} 加入',
+    notSignedIn: '未登录',
     // first visit and the interests page
     welcomeTitle: '你对什么感兴趣？',
     welcomeText: '选几个频道，"推荐"会先给你看这些。之后你点赞、收藏和打开的项目会让推荐越来越准。',
@@ -67,7 +69,7 @@ const STRINGS = {
     // the detail page's similar repos
     similar: '相似项目',
     historyEmpty: '还没有浏览记录。打开过的项目会出现在这里；登录后会同步到你的账号。',
-    meSignedOut: '登录后可以查看你收藏和赞过的项目。',
+    meSignedOut: '登录后可以查看你收藏、赞过和看过的项目。',
     likesEmpty: '还没有赞过的项目。在项目页点“点赞”，它就会出现在这里。',
     // search
     search: '搜索',
@@ -158,6 +160,8 @@ const STRINGS = {
     tabSaves: 'Saved',
     tabLikes: 'Liked',
     tabHistory: 'History',
+    joined: 'Joined {date}',
+    notSignedIn: 'Not signed in',
     // first visit and the interests page
     welcomeTitle: 'What are you into?',
     welcomeText: 'Pick a few channels and For you starts with them. What you like, save and open makes it better from there.',
@@ -194,7 +198,7 @@ const STRINGS = {
     // the detail page's similar repos
     similar: 'Similar projects',
     historyEmpty: 'No history yet. Projects you open show up here; signed in, they follow your account.',
-    meSignedOut: 'Sign in to see the projects you saved and liked.',
+    meSignedOut: 'Sign in to see the projects you saved, liked and opened.',
     likesEmpty: 'No likes yet. Press “Like” on a project and it shows up here.',
     // search
     search: 'Search',
