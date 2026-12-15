@@ -41,6 +41,7 @@ export function renderReadme(md, ctx, { window = globalThis.window, codeLabel = 
   assignHeadingIds(root);   // before anything is removed, so the numbering matches GitHub
   removeOwnToc(root);
   removeTitle(root);
+  removeSponsorBanner(root);
   fixImages(root, ctx);
   fixLinks(root, ctx);
   removeEmpty(root);
@@ -91,6 +92,19 @@ function removeTitle(root) {
   if (first === h1s[0]) first.remove();
 }
 
+/**
+ * An ad above the first heading ("Special thanks to: <logo> <pitch>"): it is not about the
+ * project, and at the top of the page it reads as the introduction.
+ */
+const SPONSOR_LEAD = /^\s*(?:special thanks to|sponsored by|supported by|brought to you by|thanks to our sponsors?)\b/i;
+
+function removeSponsorBanner(root) {
+  for (const el of [...root.children]) {
+    if (el.matches(HEADINGS)) break;
+    if (SPONSOR_LEAD.test(el.textContent)) el.remove();
+  }
+}
+
 // ---------- images ----------
 
 function fixImages(root, ctx) {
@@ -118,6 +132,17 @@ function fixImages(root, ctx) {
     img.removeAttribute('height');
     if (Number.isFinite(w) && !/%/.test(img.getAttribute('width'))) img.style.maxWidth = `${w}px`;
     img.removeAttribute('width');
+  }
+
+  // Demo videos: CSS fits them to the column; only the size and first frame load until played.
+  for (const v of root.querySelectorAll('video')) {
+    const url = resolveUrl(v.getAttribute('src') || '', base, dir);
+    if (url) v.src = url;
+    v.preload = 'metadata';
+    v.playsInline = true;
+    v.controls = true;
+    v.removeAttribute('width');
+    v.removeAttribute('height');
   }
 }
 

@@ -444,6 +444,7 @@ button { font: inherit; }
 .readme a { color: var(--accent); text-decoration: none; }
 .readme a:hover { text-decoration: underline; }
 .readme img { max-width: 100%; height: auto; vertical-align: middle; border-radius: 6px; }
+.readme video { display: block; width: 100%; max-width: 100%; height: auto; margin: 0 auto; border-radius: 6px; background: #1f2126; }
 .readme a img { cursor: pointer; }
 .readme img:not(a img) { cursor: zoom-in; }
 .readme blockquote { margin-left: 0; padding: .2em 1em; border-left: 3px solid var(--line); color: var(--muted); }

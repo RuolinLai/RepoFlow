@@ -84,3 +84,28 @@ test('resolveLink', () => {
   assert.deepEqual(resolveLink('https://x.com', ctx), { type: 'external', url: 'https://x.com' });
   assert.equal(resolveLink('javascript:alert(1)', ctx), null);
 });
+
+test('a sponsor ad above the first heading goes; the intro after it stays', () => {
+  const { root } = render(`<div align="center">
+<sup>Special thanks to:</sup>
+<a href="https://ad.example"><img src="ad.png"><b>Check out our product!</b></a>
+</div>
+
+A simple app.
+
+## Use
+
+Special thanks to everyone.`);
+  assert.ok(!root.textContent.includes('Check out our product'));
+  assert.ok(root.textContent.includes('A simple app.'));
+  assert.ok(root.textContent.includes('Special thanks to everyone.'));
+});
+
+test('videos keep controls and load only their first frame', () => {
+  const { root } = render('<video src="demo.mp4" width="1920"></video>');
+  const v = root.querySelector('video');
+  assert.equal(v.getAttribute('src'), 'https://raw.githubusercontent.com/me/app/main/demo.mp4');
+  assert.equal(v.preload, 'metadata');
+  assert.ok(v.controls);
+  assert.equal(v.getAttribute('width'), null);
+});
