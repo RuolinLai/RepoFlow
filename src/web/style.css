@@ -63,13 +63,28 @@ button { font: inherit; }
 .who img { width: 100%; height: 100%; object-fit: cover; }
 .who-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.side-foot { margin-top: auto; display: grid; justify-items: start; gap: 10px; padding: 16px 10px 0; border-top: 1px solid var(--line); }
+/* bottom of the sidebar: the data note, then who is signed in */
+.side-foot { margin-top: auto; padding: 0 10px; }
 .side-foot p { margin: 0; color: var(--muted); font-size: 12px; }
-.lang-switch {
-  flex: none; padding: 6px 14px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--card); color: var(--text);
+.side-account { padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* language: a two-way switch at the right of the top bar */
+.lang-toggle {
+  position: absolute; right: clamp(16px, 3vw, 40px); top: 50%; transform: translateY(-50%);
+  display: flex; padding: 3px; border-radius: 999px; background: var(--pill-bg);
 }
-.lang-switch:hover { border-color: #c9c6bd; }
+.lang-toggle button {
+  min-width: 40px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: #8a887f; font: inherit; font-size: 13.5px; font-weight: 600;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.lang-toggle button:hover { color: var(--text); }
+.lang-toggle button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .12); cursor: default; }
+.lang-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* not enough room beside a centred search bar: it follows the bar instead */
+@media (max-width: 1360px) {
+  .lang-toggle { position: static; transform: none; flex: none; align-self: center; order: 3; }
+}
 
 /* ---------- search bar ---------- */
 .top {
@@ -79,7 +94,7 @@ button { font: inherit; }
   background: rgb(255 255 255 / .92);
   backdrop-filter: blur(12px);
 }
-.search-box { position: relative; width: min(600px, 100%); }
+.search-box { position: relative; width: min(600px, 100%); min-width: 0; } /* shrinks beside the language switch */
 .search-box input {
   width: 100%; height: 46px; padding: 0 52px 0 22px; border-radius: 999px;
   border: 1px solid transparent; background: var(--pill-bg); color: var(--text); font: inherit; font-size: 15.5px;
@@ -406,8 +421,22 @@ a.int-legend-row:hover, .int-legend-row.on { background: #f5f4f0; }
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; padding-bottom: 18px; }
 .hero.bare .hero-top { padding-bottom: 24px; }
 .hero-logo { font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: #fff; text-decoration: none; }
-.hero-back { color: #e4e1d8; font-size: 15px; text-decoration: none; }
-.hero-back:hover { color: #fff; }
+/* back: a frosted pill over the cover, its arrow nudges left on hover */
+.hero-back {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px 0 12px; border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / .22); background: rgb(255 255 255 / .12); color: #fff;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-size: 14.5px; font-weight: 600; text-decoration: none;
+  box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.hero-back svg {
+  flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform .18s ease;
+}
+.hero-back:hover { background: rgb(255 255 255 / .22); border-color: rgb(255 255 255 / .38); box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
+.hero-back:hover svg { transform: translateX(-3px); }
+.hero-back:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .hero-inner {
   display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 52px; align-items: center;
   padding-top: 32px; padding-bottom: 72px;
@@ -605,8 +634,7 @@ a.int-legend-row:hover, .int-legend-row.on { background: #f5f4f0; }
   .side-account { width: 100%; }
   .btn.big.login { min-height: 40px; padding: 8px 0; font-size: 13px; white-space: nowrap; }
   .who-link { justify-content: center; padding: 6px; }
-  .side-foot { padding: 14px 0 0; justify-items: center; }
-  .lang-switch { padding: 6px 10px; }
+  .side-foot { padding: 0; }
 }
 
 /* Phones: the sidebar becomes a bar along the bottom. */

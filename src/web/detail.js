@@ -201,8 +201,10 @@ function hero(repo, fromHome, signal) {
   const top = el('nav', 'wrap hero-top');
   const logo = el('a', 'hero-logo', 'RepoFlow');
   logo.href = '#/';
-  const back = el('a', 'hero-back', t('back'));
+  const back = el('a', 'hero-back');
   back.href = '#/';
+  back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  back.append(el('span', '', t('back')));
   // Going back keeps the feed's place; a page opened from a shared link has no feed behind it.
   back.addEventListener('click', e => {
     if (fromHome) { e.preventDefault(); history.back(); }

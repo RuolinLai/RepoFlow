@@ -130,7 +130,7 @@ function fixImages(root, ctx) {
     // Keep a declared width only as an upper limit: CSS makes images fit the column.
     const w = parseInt(img.getAttribute('width') || '', 10);
     img.removeAttribute('height');
-    if (Number.isFinite(w) && !/%/.test(img.getAttribute('width'))) img.style.maxWidth = `${w}px`;
+    if (Number.isFinite(w) && !/%/.test(img.getAttribute('width'))) img.style.maxWidth = `min(100%, ${w}px)`; // an inline max-width would override CSS's 100%
     img.removeAttribute('width');
   }
 

@@ -15,13 +15,20 @@ setLang(contentLang());
 const byId = id => document.getElementById(id);
 byId('nav-home').textContent = t('explore');
 byId('nav-me').textContent = t('me');
-byId('nav-interests').textContent = t('interestsNav');
+byId('nav-stats').textContent = t('statsNav');
 byId('data-from').textContent = t('dataFrom');
-byId('lang-switch').textContent = t('switchTo');
-byId('lang-switch').addEventListener('click', () => {
-  setLang(contentLang() === 'zh' ? 'en' : 'zh');
-  location.reload(); // simplest way to redraw everything in the new language; the route is in the URL
-});
+const langToggle = byId('lang-toggle');
+langToggle.setAttribute('aria-label', t('language'));
+for (const b of langToggle.querySelectorAll('button')) {
+  const on = b.dataset.lang === contentLang();
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+  b.addEventListener('click', () => {
+    if (b.dataset.lang === contentLang()) return;
+    setLang(b.dataset.lang);
+    location.reload(); // simplest way to redraw everything in the new language; the route is in the URL
+  });
+}
 
 // ---------- search bar ----------
 const searchInput = byId('search-input');

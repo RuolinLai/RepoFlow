@@ -1,4 +1,4 @@
-// "Your interests" page (#/interests): what the home feed's interest list is built
+// Statistics page (#/stats): what the home feed's interest list is built
 // from. The same profile as src/web/feed.js: saves and likes (signed in), opened
 // pages (kept in this browser), plus the channels picked by hand, which can be
 // changed here.

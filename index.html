@@ -21,16 +21,15 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></svg>
         <span id="nav-me"></span>
       </a>
-      <a class="side-link" data-route="interests" href="#/interests">
+      <a class="side-link" data-route="interests" href="#/stats">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a8 8 0 1 0 8.5 9H11z"/><path d="M14 3.5V10h6.5A7 7 0 0 0 14 3.5z"/></svg>
-        <span id="nav-interests"></span>
+        <span id="nav-stats"></span>
       </a>
     </nav>
-    <div class="side-account" id="account"></div>
     <div class="side-foot">
-      <button class="lang-switch" id="lang-switch" type="button"></button>
       <p id="data-from"></p>
     </div>
+    <div class="side-account" id="account"></div>
   </aside>
 
   <div class="shell">
@@ -41,6 +40,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
         </button>
       </form>
+      <div class="lang-toggle" id="lang-toggle" role="group">
+        <button type="button" data-lang="zh" lang="zh">中</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </div>
       <div class="filter" id="filter" hidden>
         <button type="button" class="filter-btn" id="filter-btn" aria-haspopup="true" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>

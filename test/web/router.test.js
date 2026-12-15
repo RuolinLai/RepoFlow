@@ -21,6 +21,7 @@ test('routes', () => {
   assert.deepEqual(parseRoute(meHref('saves')), { name: 'me', tab: 'saves' });
   assert.deepEqual(parseRoute(meHref('likes')), { name: 'me', tab: 'likes' });
   assert.deepEqual(parseRoute(meHref('history')), { name: 'me', tab: 'history' });
+  assert.deepEqual(parseRoute('#/stats'), { name: 'interests' });
   assert.deepEqual(parseRoute('#/interests'), { name: 'interests' });
   assert.deepEqual(parseRoute('#/saved'), { name: 'me', tab: 'saves' });
 });

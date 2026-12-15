@@ -1,5 +1,5 @@
 // The channels a reader picked themselves: on their first visit (home.js) and on
-// the interests page (#/interests). Kept in this browser; the home feed's interest list starts
+// the statistics page (#/stats). Kept in this browser; the home feed's interest list starts
 // from them before there are any likes, saves or opened pages (src/rank/mix.js).
 import { CATEGORIES } from './categories.js';
 import { channelIcon } from './template-cover.js';
