@@ -9,7 +9,12 @@ import { renderReadme } from '../reader/render.js';
 import { difficulty } from '../extract/difficulty.js';
 import { getRepo } from './repos.js';
 import { templateCover } from './template-cover.js';
-import { formatStars } from './card.js';
+import { formatStars, createCard } from './card.js';
+import { loadIndex, fetchRepos } from './feed.js';
+import { similarRepos } from '../rank/mix.js';
+import { categoriesOf } from './categories.js';
+import { masonryGrid } from './masonry-grid.js';
+import { remember } from './repos.js';
 import { openLightbox } from './lightbox.js';
 import { measure, renderGallery } from './gallery.js';
 import { setupTranslation } from './reader-translate.js';
@@ -72,8 +77,11 @@ export function createDetail() {
     cols.append(reader, toc);
     const body = el('div', 'wrap d-body');
     body.append(facts, preview, cols);
-    view.replaceChildren(hero(repo, fromHome, signal), body);
+    const similar = el('section', 'wrap d-similar');
+    similar.hidden = true;
+    view.replaceChildren(hero(repo, fromHome, signal), body, similar);
     fillFacts(facts, repo, '');
+    fillSimilar(similar, repo, signal).catch(e => console.warn('no similar repos', e));
 
     // ---------- README ----------
     const [owner, name] = (repo.fullName || `${repo.owner}/${repo.name}`).split('/');
@@ -159,6 +167,27 @@ export function createDetail() {
       view.replaceChildren();
     },
   };
+}
+
+// ---------- similar repos ----------
+
+/** "Similar projects" under the README: the pool's repos most like this one (src/rank/mix.js). */
+async function fillSimilar(box, repo, signal) {
+  const entries = await loadIndex();
+  if (!entries || signal.aborted) return;
+  const entry = entries.find(e => e.id === repo.id)
+    ?? { id: repo.id, topics: repo.topics || [], lang: repo.language || null, channels: categoriesOf(repo), score: 0 };
+  const repos = await fetchRepos(similarRepos(entry, entries, 8));
+  if (signal.aborted || !repos.length) return;
+  const grid = el('div', 'grid');
+  box.append(el('h2', 'd-h2', t('similar')), grid);
+  box.hidden = false;
+  const relayout = masonryGrid(grid);
+  for (const r of repos) {
+    remember(r);
+    grid.append(createCard(r, relayout));
+  }
+  relayout();
 }
 
 // ---------- hero ----------
