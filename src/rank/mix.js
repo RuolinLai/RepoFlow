@@ -6,6 +6,8 @@
 //                 counts more than a common one; recent signals count more than old
 //                 ones; and the list is spread out so one topic does not fill a page.
 //   20% hot       highest expected score (src/rank/score.js)
+//                 Both lists lower repos whose topics or channels this reader keeps
+//                 seeing without opening (skipFactors).
 //   20% explore   random, rising projects twice as likely
 //
 // Repos this reader has already seen go after all the unseen ones, the ones seen
@@ -201,7 +203,60 @@ export function weightedMerge(buckets) {
  *   seen: ids already shown, with when (a Set: all at the same time)
  * @returns {string[]} ids
  */
-export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, mix = MIX } = {}) {
+// Skipped cards: a topic or channel this reader keeps scrolling past without opening
+// counts against the repos that have it. Its open rate is compared with the reader's
+// own overall open rate (some readers open one card in five, some one in fifty),
+// smoothed by SKIP_PRIOR cards' worth of the overall rate, so a few skips say little.
+const SKIP_PRIOR = 5;
+const SKIP_MIN_SEEN = 30;  // fewer seen cards than this: too little to go on
+const SKIP_FLOOR = 0.4;    // a repo keeps at least this share of its key
+const skippable = f => f.startsWith('t:') || f.startsWith('c:'); // a language is too broad
+
+/**
+ * How much less each topic and channel is opened than this reader's usual rate.
+ * @param {Iterable<string>} seenIds repos shown to this reader recently
+ * @param {Set<string>} engagedIds repos they opened, liked or saved
+ * @param {Map<string, object>} byId feed entries
+ * @returns {Map<string, number> | null} feature → factor below 1, only for the skipped ones; null: too little data
+ */
+export function skipFactors(seenIds, engagedIds, byId) {
+  const shown = new Map();
+  const opened = new Map();
+  let total = 0, engaged = 0;
+  for (const id of seenIds) {
+    const entry = byId.get(id);
+    if (!entry) continue;
+    const hit = engagedIds.has(id);
+    total++;
+    if (hit) engaged++;
+    for (const f of new Set(features(entry).filter(skippable))) {
+      shown.set(f, (shown.get(f) || 0) + 1);
+      if (hit) opened.set(f, (opened.get(f) || 0) + 1);
+    }
+  }
+  if (total < SKIP_MIN_SEEN || !engaged) return null; // opens nothing at all: no rate to compare with
+  const base = engaged / total;
+  const out = new Map();
+  for (const [f, n] of shown) {
+    const rate = ((opened.get(f) || 0) + SKIP_PRIOR * base) / (n + SKIP_PRIOR);
+    if (rate < base) out.set(f, Math.max(SKIP_FLOOR, rate / base));
+  }
+  return out;
+}
+
+/** The share of its key a repo keeps: its most skipped topic or channel decides. */
+export function skipMultiplier(factors, entry) {
+  if (!factors?.size) return 1;
+  let m = 1;
+  for (const f of features(entry)) m = Math.min(m, factors.get(f) ?? 1);
+  return m;
+}
+
+/**
+ * @param {object} [o]
+ * @param {Map<string, number> | null} [o.skips] from skipFactors: lowers the interest and hot keys; random picks stay as they are
+ */
+export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, mix = MIX, skips = null } = {}) {
   const random = seededRandom(seed);
   // Random keys drawn once, before splitting, so seen and unseen use the same draw.
   // Weighted random order (Efraimidis–Spirakis): key = u^(1/w), larger first.
@@ -210,15 +265,16 @@ export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, 
   // not flatten the rest to 1×.
   const logMax = Math.log1p(Math.max(1e-9, ...entries.map(e => e.score || 0)));
   const byId = new Map(entries.map(e => [e.id, e]));
+  const skip = new Map(entries.map(e => [e.id, skipMultiplier(skips, e)]));
 
   const order = list => {
     const interest = profile?.norm
-      ? list.map(e => [e.id, similarity(profile, e) * (1 + Math.log1p(Math.max(0, e.score || 0)) / logMax)]).filter(([, k]) => k > 0)
+      ? list.map(e => [e.id, similarity(profile, e) * (1 + Math.log1p(Math.max(0, e.score || 0)) / logMax) * skip.get(e.id)]).filter(([, k]) => k > 0)
       : [];
     const byKey = pairs => pairs.sort((a, b) => b[1] - a[1]).map(([id]) => id);
     return weightedMerge([
       { items: diversify(interest.sort((a, b) => b[1] - a[1]), byId, profile), weight: mix.interest },
-      { items: byKey(list.map(e => [e.id, e.score])), weight: mix.hot },
+      { items: byKey(list.map(e => [e.id, e.score * skip.get(e.id)])), weight: mix.hot },
       { items: byKey(list.map(e => [e.id, exploreKey.get(e.id)])), weight: mix.explore },
     ]);
   };
@@ -250,8 +306,10 @@ export function topInterests(profile) {
 export function similarRepos(entry, entries, n = 8) {
   const profile = interestProfile([{ id: entry.id, weight: 1 }], new Map([[entry.id, entry]]), [], topicIdf(entries));
   const maxScore = Math.max(1e-9, ...entries.map(e => e.score || 0));
+  const mine = new Set(features(entry).filter(f => f.startsWith('t:')));
+  if (!mine.size) return []; // nothing to go on: a language and a channel say too little
   return entries
-    .filter(e => e.id !== entry.id)
+    .filter(e => e.id !== entry.id && features(e).some(f => mine.has(f)))
     .map(e => [e, similarity(profile, e)])
     .filter(([, sim]) => sim >= SIMILAR_MIN)
     .map(([e, sim]) => [e.id, sim * (1 + 0.25 * ((e.score || 0) / maxScore))])
@@ -260,6 +318,7 @@ export function similarRepos(entry, entries, n = 8) {
     .map(([id]) => id);
 }
 
-// Alike enough to show: about one shared topic plus the language or a channel.
-// One shared topic alone, or only a channel, is not.
+// Alike enough to show: at least one shared topic, and about one shared topic plus
+// the language or a channel. One shared topic alone, or only the language and a
+// channel, is not.
 const SIMILAR_MIN = 0.3;

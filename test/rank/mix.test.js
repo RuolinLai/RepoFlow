@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos, topicIdf, signalWeight, SIGNAL_HALF_LIFE, diversify } from '../../src/rank/mix.js';
+import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos, topicIdf, signalWeight, SIGNAL_HALF_LIFE, diversify, skipFactors, skipMultiplier } from '../../src/rank/mix.js';
 
 const e = (id, over = {}) => ({ id, score: 1, topics: [], lang: null, source: 'trending', ...over });
 
@@ -160,4 +160,59 @@ test('diversify: one topic does not fill the head of the interest list', () => {
   const git = out.slice(0, 10).filter(id => id.startsWith('git')).length;
   assert.ok(git >= 3, out.join());
   assert.equal(out[0], 'cli0');
+});
+
+test('similarRepos: the same language and channel without a shared topic is not similar', () => {
+  const me = e('me', { topics: [], lang: 'TypeScript', channels: ['ai'] });
+  const entries = [
+    me,
+    e('bare', { topics: [], lang: 'TypeScript', channels: ['ai'] }),
+    e('other', { topics: ['mcp'], lang: 'TypeScript', channels: ['ai'] }),
+  ];
+  assert.deepEqual(similarRepos(me, entries), []);
+  const withTopic = e('me2', { topics: ['mcp'], lang: 'TypeScript', channels: ['ai'] });
+  assert.deepEqual(similarRepos(withTopic, [...entries, withTopic]), ['other']);
+});
+
+test('skipFactors: a topic seen often and never opened counts against its repos', () => {
+  const entries = [
+    ...Array.from({ length: 20 }, (_, i) => e(`crypto${i}`, { topics: ['crypto'] })),
+    ...Array.from({ length: 20 }, (_, i) => e(`cli${i}`, { topics: ['cli'] })),
+  ];
+  const byId = new Map(entries.map(x => [x.id, x]));
+  const seen = entries.map(x => x.id);
+  const engaged = new Set(['cli0', 'cli1', 'cli2', 'cli3']); // opened 4 CLI tools, no crypto
+  const f = skipFactors(seen, engaged, byId);
+  assert.ok(f.get('t:crypto') < 0.6, String(f.get('t:crypto')));
+  assert.equal(f.has('t:cli'), false); // opened more than usual: no penalty (and no bonus)
+  assert.ok(skipMultiplier(f, entries[0]) < 1);
+  assert.equal(skipMultiplier(f, entries[25]), 1);
+  // Too few cards seen, or nothing ever opened: no verdict.
+  assert.equal(skipFactors(seen.slice(0, 10), engaged, byId), null);
+  assert.equal(skipFactors(seen, new Set(), byId), null);
+});
+
+test('skipFactors: a couple of skips say little', () => {
+  const entries = [
+    ...Array.from({ length: 2 }, (_, i) => e(`rare${i}`, { topics: ['rare'] })),
+    ...Array.from({ length: 40 }, (_, i) => e(`x${i}`, { topics: ['x'] })),
+  ];
+  const byId = new Map(entries.map(x => [x.id, x]));
+  const engaged = new Set(Array.from({ length: 8 }, (_, i) => `x${i}`));
+  const f = skipFactors(entries.map(x => x.id), engaged, byId);
+  assert.ok(f.get('t:rare') > 0.65, String(f.get('t:rare')));
+});
+
+test('rankFeed: skipped topics move down the interest and hot lists', () => {
+  const entries = [
+    ...Array.from({ length: 30 }, (_, i) => e(`crypto${i}`, { topics: ['crypto', 'tools'], score: 5 })),
+    ...Array.from({ length: 30 }, (_, i) => e(`cli${i}`, { topics: ['cli', 'tools'], score: 1 })),
+  ];
+  const byId = new Map(entries.map(x => [x.id, x]));
+  const profile = interestProfile([{ id: 'cli0', weight: 1 }, { id: 'crypto0', weight: 1 }], byId);
+  const skips = new Map([['t:crypto', 0.4]]);
+  const without = rankFeed(entries, { profile, seed: 4 }).slice(0, 10);
+  const withSkips = rankFeed(entries, { profile, seed: 4, skips }).slice(0, 10);
+  const crypto = l => l.filter(id => id.startsWith('crypto')).length;
+  assert.ok(crypto(withSkips) < crypto(without), `${crypto(withSkips)} < ${crypto(without)}`);
 });

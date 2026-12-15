@@ -5,7 +5,7 @@
 import { collection, query, orderBy, limit, startAfter, getDocs, where, documentId } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { inCategory } from './categories.js';
-import { rankFeed, interestProfile, signalWeight, topicIdf } from '../rank/mix.js';
+import { rankFeed, interestProfile, signalWeight, topicIdf, skipFactors } from '../rank/mix.js';
 import { openedTimes, seenTimes } from './history.js';
 import { knownUser } from './auth.js';
 import { reactedTimes, KINDS } from './reactions.js';
@@ -84,9 +84,13 @@ export function createFeed(category = null, level = null) {
     const entries = await loadIndex();
     if (!entries) { fallback = starFeed(category, level); return; }
     const inChannel = entries.filter(e => (!category || e.channels?.includes(category)) && (!level || e.level === level));
+    const lists = await signalLists();
+    const seen = seenTimes();
+    const engaged = new Set(['opened', ...KINDS].flatMap(k => (lists[k] || []).map(([id]) => id)));
     order = rankFeed(inChannel, {
-      profile: profileFor(await signalLists(), entries),
-      seen: seenTimes(),
+      profile: profileFor(lists, entries),
+      seen,
+      skips: skipFactors(seen.keys(), engaged, new Map(entries.map(e => [e.id, e]))),
       seed: Math.floor(Math.random() * 2 ** 31), // a fresh mix on every visit
     });
   }
