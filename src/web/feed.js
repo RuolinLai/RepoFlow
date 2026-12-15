@@ -48,7 +48,7 @@ const signals = async () => signalsFrom(await signalLists());
 
 /**
  * The reader's interest profile over the feed index (the same for the home feed
- * and the profile page's "Your interests").
+ * and, through interestSummary, the interests page's "Your interests").
  */
 export function profileFor(lists, entries, picked = pickedChannels() || []) {
   return interestProfile(signalsFrom(lists), new Map(entries.map(e => [e.id, e])), picked, topicIdf(entries));

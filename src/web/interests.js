@@ -1,9 +1,9 @@
 // The channels a reader picked themselves: on their first visit (home.js) and on
-// the profile page. Kept in this browser; the home feed's interest list starts
+// the interests page (#/interests). Kept in this browser; the home feed's interest list starts
 // from them before there are any likes, saves or opened pages (src/rank/mix.js).
 import { CATEGORIES } from './categories.js';
 import { channelIcon } from './template-cover.js';
-import { contentLang } from './i18n.js';
+import { contentLang, t } from './i18n.js';
 
 const KEY = 'repoflow.channels';
 
@@ -45,4 +45,47 @@ export function channelPicker(selected, onChange) {
     row.append(b);
   }
   return row;
+}
+
+/**
+ * The same choice as larger tiles, for the interests page: each channel with its
+ * icon, what is in it, and a tick that shows it is picked.
+ * @param {string[]} selected ids picked now
+ * @param {(ids: string[]) => void} onChange called with the new picks after each click
+ */
+export function channelTiles(selected, onChange) {
+  const picked = new Set(selected);
+  const grid = document.createElement('div');
+  grid.className = 'pick-tiles';
+  for (const c of CATEGORIES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `pick-tile ch-${c.id}`;
+    b.setAttribute('aria-pressed', String(picked.has(c.id)));
+    const icon = document.createElement('span');
+    icon.className = 'pick-tile-icon';
+    icon.append(channelIcon(c.id, 'pick-icon'));
+    const words = document.createElement('span');
+    words.className = 'pick-tile-text';
+    const name = document.createElement('span');
+    name.className = 'pick-tile-name';
+    name.textContent = c.label[contentLang()];
+    const desc = document.createElement('span');
+    desc.className = 'pick-tile-desc';
+    desc.textContent = t(`chDesc_${c.id}`);
+    words.append(name, desc);
+    const tick = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    tick.setAttribute('viewBox', '0 0 24 24');
+    tick.setAttribute('class', 'pick-tile-tick');
+    tick.setAttribute('aria-hidden', 'true');
+    tick.innerHTML = '<path class="plus" d="M12 7v10M7 12h10"/><path class="check" d="m7 12.5 3.2 3.2L17 9"/>';
+    b.append(icon, words, tick);
+    b.addEventListener('click', () => {
+      if (picked.has(c.id)) picked.delete(c.id); else picked.add(c.id);
+      b.setAttribute('aria-pressed', String(picked.has(c.id)));
+      onChange(CATEGORIES.map(x => x.id).filter(id => picked.has(id)));
+    });
+    grid.append(b);
+  }
+  return grid;
 }

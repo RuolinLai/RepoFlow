@@ -1,9 +1,10 @@
 // App shell: sidebar (pages, account, language), search bar, and routing between
-// the home feed, search results, the profile and the detail page (src/web/router.js).
+// the home feed, search results, the profile, the interests page and the detail page (src/web/router.js).
 import './style.css';
 import { createHome } from './home.js';
 import { createSearch } from './search.js';
 import { createProfile } from './profile.js';
+import { createInterestsPage } from './interests-page.js';
 import { parseRoute, searchHref, meHref } from './router.js';
 import { onUser, signIn } from './auth.js';
 import { toast } from './toast.js';
@@ -14,6 +15,7 @@ setLang(contentLang());
 const byId = id => document.getElementById(id);
 byId('nav-home').textContent = t('explore');
 byId('nav-me').textContent = t('me');
+byId('nav-interests').textContent = t('interestsNav');
 byId('data-from').textContent = t('dataFrom');
 byId('lang-switch').textContent = t('switchTo');
 byId('lang-switch').addEventListener('click', () => {
@@ -69,7 +71,8 @@ onUser(user => {
 const home = createHome();
 const search = createSearch();
 const profile = createProfile();
-const lists = { home, search, me: profile };
+const interests = createInterestsPage();
+const lists = { home, search, me: profile, interests };
 // The reader (marked, DOMPurify) loads only when a detail page is first opened.
 let detail = null;
 const loadDetail = async () => (detail ??= (await import('./detail.js')).createDetail());
@@ -98,6 +101,7 @@ async function route() {
   detail?.hide();
   if (r.name === 'home') home.show(r.category, r.level);
   else if (r.name === 'search') search.show(r.q);
+  else if (r.name === 'interests') interests.show();
   else profile.show(r.tab);
 }
 

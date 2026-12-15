@@ -21,6 +21,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></svg>
         <span id="nav-me"></span>
       </a>
+      <a class="side-link" data-route="interests" href="#/interests">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a8 8 0 1 0 8.5 9H11z"/><path d="M14 3.5V10h6.5A7 7 0 0 0 14 3.5z"/></svg>
+        <span id="nav-interests"></span>
+      </a>
     </nav>
     <div class="side-account" id="account"></div>
     <div class="side-foot">
@@ -62,10 +66,14 @@
 
     <main class="feed" id="me" hidden>
       <div class="me-head" id="me-head"></div>
-      <section class="me-interests" id="me-interests" hidden></section>
       <nav class="tabs" id="me-tabs"></nav>
       <div class="grid" id="me-grid"></div>
       <div class="status me-status" id="me-status"></div>
+    </main>
+
+    <main class="feed" id="interests" hidden>
+      <section class="int-page" id="interests-panel" hidden></section>
+      <p class="status" id="interests-status"></p>
     </main>
   </div>
 

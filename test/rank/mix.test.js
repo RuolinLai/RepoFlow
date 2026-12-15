@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, topInterests, SIGNAL, similarRepos, topicIdf, signalWeight, SIGNAL_HALF_LIFE, diversify, skipFactors, skipMultiplier } from '../../src/rank/mix.js';
+import { seededRandom, features, interestProfile, similarity, weightedMerge, rankFeed, SIGNAL, similarRepos, topicIdf, signalWeight, SIGNAL_HALF_LIFE, diversify, skipFactors, skipMultiplier, interestSummary, skippedFeatures } from '../../src/rank/mix.js';
 
 const e = (id, over = {}) => ({ id, score: 1, topics: [], lang: null, source: 'trending', ...over });
 
@@ -97,17 +97,6 @@ test('picked channels alone are enough to start the interest list', () => {
   assert.equal(similarity(profile, entries[25]), 0);
   const first10 = rankFeed(entries, { profile, seed: 3 }).slice(0, 10);
   assert.ok(first10.filter(id => id.startsWith('game')).length >= 5, first10.join());
-});
-
-test('topInterests sorts channels, topics and languages by weight', () => {
-  const byId = new Map([
-    ['a', e('a', { topics: ['cli', 'rust'], lang: 'Rust', channels: ['cli'] })],
-    ['b', e('b', { topics: ['rust'], lang: 'Rust', channels: ['cli', 'tools'] })],
-  ]);
-  const top = topInterests(interestProfile([{ id: 'a', weight: 1 }, { id: 'b', weight: 3 }], byId, ['games']));
-  assert.deepEqual(top.channels.map(([c]) => c), ['games', 'cli', 'tools']);
-  assert.deepEqual(top.topics, [['rust', 4], ['cli', 1]]);
-  assert.deepEqual(top.langs, [['Rust', 2]]);
 });
 
 test('similarRepos: alike ones first, unrelated ones left out', () => {
@@ -237,4 +226,33 @@ test('skipMultiplier: one skipped topic among many seen, liked ones does not sin
   assert.ok(skipMultiplier(factors, mostlyLiked) > 0.8);
   assert.equal(skipMultiplier(factors, onlyCrypto), 0.4); // unseen topics say nothing
   assert.equal(skipMultiplier(factors, e('z', { topics: ['other'] })), 1);
+});
+
+test('interestSummary: channel shares add up, picks are marked, plural topics fold, one-repo topics go last', () => {
+  const byId = new Map([
+    ['a', e('a', { topics: ['llm', 'rare-thing'], lang: 'Rust', channels: ['ai'] })],
+    ['b', e('b', { topics: ['llms', 'cli'], lang: 'Go', channels: ['ai', 'cli'] })],
+    ['c', e('c', { topics: ['llm'], lang: 'Rust', channels: ['ai'] })],
+  ]);
+  const s = interestSummary(['a', 'b', 'c'].map(id => ({ id, weight: 3 })), byId, ['games']);
+  assert.ok(Math.abs(s.channels.reduce((x, c) => x + c.share, 0) - 1) < 1e-9);
+  assert.equal(s.channels.find(c => c.id === 'games').picked, true);
+  assert.equal(s.channels.find(c => c.id === 'ai').repos, 3);
+  assert.equal(s.topics[0].topic, 'llm');
+  assert.equal(s.topics[0].repos, 3);
+  assert.equal(s.topics.filter(t => /^llms?$/.test(t.topic)).length, 1);
+  assert.equal(s.langs[0].lang, 'Rust');
+  assert.equal(s.repos, 3);
+});
+
+test('skippedFeatures: the often seen, never opened ones, with their counts', () => {
+  const entries = [
+    ...Array.from({ length: 20 }, (_, i) => e(`crypto${i}`, { topics: ['crypto'] })),
+    ...Array.from({ length: 20 }, (_, i) => e(`cli${i}`, { topics: ['cli'] })),
+  ];
+  const byId = new Map(entries.map(x => [x.id, x]));
+  const out = skippedFeatures(new Map(entries.map(x => [x.id, 0])).keys(), new Set(['cli0', 'cli1', 'cli2', 'cli3']), byId); // Map keys, as the profile page passes them
+  assert.deepEqual(out.map(x => x.feature), ['t:crypto']);
+  assert.equal(out[0].shown, 20);
+  assert.equal(out[0].opened, 0);
 });

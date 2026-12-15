@@ -306,18 +306,6 @@ export function rankFeed(entries, { profile = null, seen = new Map(), seed = 1, 
 }
 
 /**
- * The strongest interests in a profile, for the profile page: channels, topics
- * and languages, each sorted by weight, strongest first.
- * @param {ReturnType<typeof interestProfile>} profile
- * @returns {{ channels: [string, number][], topics: [string, number][], langs: [string, number][] }}
- */
-export function topInterests(profile) {
-  const of = prefix => [...profile.weights].filter(([f, w]) => f.startsWith(prefix) && w > 0)
-    .map(([f, w]) => [f.slice(prefix.length), w]).sort((a, b) => b[1] - a[1]);
-  return { channels: of('c:'), topics: of('t:'), langs: of('l:') };
-}
-
-/**
  * Repos like this one, for the bottom of its page: the most alike first, a
  * little help for the better scored ones, only those that share something.
  * @param {object} entry the repo, as a feed entry (topics, lang, channels)
@@ -344,3 +332,77 @@ export function similarRepos(entry, entries, n = 8) {
 // channel, is not. (0.27, not 0.3: with all of a repo's topics, up to 20, rather
 // than the first 8, similarities come out a little lower.)
 const SIMILAR_MIN = 0.27;
+
+// ---------- The interests page's "Your interests" ----------
+
+// Topics that differ only by a plural s (llm, llms; ai-agent, ai-agents) are one
+// interest on the profile page.
+const topicKey = t => (t.length > 3 ? t.replace(/s$/, '') : t);
+
+/**
+ * What the profile page shows: each channel's share of the reader's channel
+ * interest and whether they picked it, their topics with how many of their repos
+ * have each, and their languages' shares. Built from the same profile as the feed.
+ * @param {{ id: string, weight: number }[]} signals
+ * @param {Map<string, object>} byId feed entries
+ * @param {string[]} [picked] channel ids
+ * @param {Map<string, number> | null} [idf]
+ */
+export function interestSummary(signals, byId, picked = [], idf = null) {
+  const profile = interestProfile(signals, byId, picked, idf);
+  const ids = [...new Set(signals.map(s => s.id))].filter(id => byId.has(id));
+  // How many of the reader's repos have each channel, language and topic (plural folded).
+  const reposWith = new Map();
+  const count = k => reposWith.set(k, (reposWith.get(k) || 0) + 1);
+  for (const id of ids) {
+    const e = byId.get(id);
+    for (const f of new Set(features(e).map(f => (f.startsWith('t:') ? `t:${topicKey(f.slice(2))}` : f)))) count(f);
+  }
+  const of = prefix => [...profile.weights].filter(([f, w]) => f.startsWith(prefix) && w > 0).map(([f, w]) => [f.slice(prefix.length), w]);
+  const shares = list => {
+    const total = list.reduce((s, [, w]) => s + w, 0) || 1;
+    return list.map(([k, w]) => ({ k, w, share: w / total })).sort((a, b) => b.w - a.w);
+  };
+  const pickedSet = new Set(picked);
+  const channels = shares(of('c:')).map(({ k, share }) => ({ id: k, share, picked: pickedSet.has(k), repos: reposWith.get(`c:${k}`) || 0 }));
+  const langs = shares(of('l:')).map(({ k, share }) => ({ lang: k, share, repos: reposWith.get(`l:${k}`) || 0 }));
+
+  // Topics: plural forms folded into the most weighted spelling; the ones most of
+  // the reader's repos have first (one repo's many topics are not all interests),
+  // then by weight in the profile.
+  const groups = new Map();
+  for (const [topic, w] of of('t:')) {
+    const key = topicKey(topic);
+    const g = groups.get(key) || { topic, w: 0, best: 0 };
+    g.w += w;
+    if (w > g.best) { g.best = w; g.topic = topic; }
+    groups.set(key, g);
+  }
+  const topics = [...groups].map(([key, g]) => ({ topic: g.topic, weight: g.w, repos: reposWith.get(`t:${key}`) || 0 }))
+    .sort((a, b) => b.repos - a.repos || b.weight - a.weight);
+  return { channels, topics, langs, repos: ids.length };
+}
+
+/**
+ * The topics and channels this reader keeps scrolling past, most skipped first:
+ * what skipFactors lowers in the feed, with the counts behind it.
+ * @returns {{ feature: string, shown: number, opened: number, factor: number }[]}
+ */
+export function skippedFeatures(seenIds, engagedIds, byId, { max = 0.75, minShown = 6 } = {}) {
+  const ids = [...seenIds]; // an iterator (Map keys) would be used up by skipFactors
+  const factors = skipFactors(ids, engagedIds, byId);
+  if (!factors) return [];
+  const shown = new Map();
+  const opened = new Map();
+  for (const id of ids) {
+    const entry = byId.get(id);
+    if (!entry) continue;
+    for (const f of new Set(features(entry).filter(skippable))) {
+      shown.set(f, (shown.get(f) || 0) + 1);
+      if (engagedIds.has(id)) opened.set(f, (opened.get(f) || 0) + 1);
+    }
+  }
+  return [...factors].filter(([f, x]) => x <= max && shown.get(f) >= minShown)
+    .map(([feature, factor]) => ({ feature, factor, shown: shown.get(feature), opened: opened.get(feature) || 0 }))
+    .sort((a, b) => a.factor - b.factor || b.shown - a.shown);
+}

@@ -6,6 +6,7 @@
 //   #/me                the signed-in user's profile, saved repos
 //   #/me/likes          the same profile, liked repos
 //   #/me/history        the same profile, repos opened in this browser
+//   #/interests         what For you is built from, and the channels picked by hand
 //   #/repo/{id}         detail page, id = owner__name in lower case (jobs/filters.js repoId)
 // #/saved is the old address of #/me.
 
@@ -32,6 +33,7 @@ export function parseRoute(hash) {
   m = path.match(/^me(?:\/(likes|saves|history))?\/?$/);
   if (m) return { name: 'me', tab: m[1] || 'saves' };
   if (/^saved\/?$/.test(path)) return { name: 'me', tab: 'saves' };
+  if (/^interests\/?$/.test(path)) return { name: 'interests' };
 
   return { name: 'home', category: null, level };
 }
