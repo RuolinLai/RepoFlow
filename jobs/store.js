@@ -6,6 +6,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { TRANSLATABLE } from '../src/extract/language.js';
+import { EXPIRED } from './expire.js';
 
 const KEY_FILE = new URL('../service-account.json', import.meta.url);
 const DRY_FILE = new URL('../scripts/out/pool.json', import.meta.url);
@@ -36,13 +37,16 @@ async function openFirestore() {
 
   return {
     name: `Firestore (${key.project_id})`,
-    /** Which of these ids are already in the pool, or were turned down before. */
-    async existing(ids) {
+    /**
+     * Which of these ids are already in the pool, or were turned down before.
+     * countExpired false: repos that left the pool by age do not count (an inclusion request may bring them back).
+     */
+    async existing(ids, { countExpired = true } = {}) {
       const found = new Set();
       for (let i = 0; i < ids.length; i += 100) {
         const part = ids.slice(i, i + 100);
         const snaps = await db.getAll(...part.map(id => repos.doc(id)), ...part.map(id => skipped.doc(id)), { fieldMask: ['why'] }); // existence is all we need
-        snaps.forEach(s => s.exists && found.add(s.id));
+        snaps.forEach(s => s.exists && (countExpired || s.get('why') !== EXPIRED) && found.add(s.id));
       }
       return found;
     },
@@ -51,6 +55,17 @@ async function openFirestore() {
     },
     async skip(id, why) {
       await skipped.doc(id).set({ why, at: FieldValue.serverTimestamp() });
+    },
+    /** Take these repos out of the pool, and remember them as expired so they are not added again. */
+    async expire(ids) {
+      for (let i = 0; i < ids.length; i += 200) { // 2 writes each, a batch takes 500
+        const batch = db.batch();
+        for (const id of ids.slice(i, i + 200)) {
+          batch.delete(repos.doc(id));
+          batch.set(skipped.doc(id), { why: EXPIRED, at: FieldValue.serverTimestamp() });
+        }
+        await batch.commit();
+      }
     },
     /** Repos whose summary could be translated but is still missing English or Chinese; English first. */
     async untranslated(max) {
@@ -113,6 +128,7 @@ async function openDryStore() {
     async existing(ids) { return new Set(ids.filter(id => pool[id] || skipped.has(id))); },
     async save(id, doc) { pool[id] = { ...doc, fetchedAt: new Date().toISOString() }; },
     async skip(id) { skipped.add(id); },
+    async expire(ids) { for (const id of ids) delete pool[id]; },
     async untranslated(max) {
       const missing = d => TRANSLATABLE.has(d.summary.lang) && (!d.summary.zh || !d.summary.en);
       return Object.entries(pool)

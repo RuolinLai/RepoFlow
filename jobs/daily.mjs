@@ -5,6 +5,7 @@
   Run:  npm run daily                    writes to Firestore (needs service-account.json)
         npm run daily -- --dry           writes to scripts/out/pool.json instead
         npm run daily -- --backfill 300  only classic projects (jobs/sources.js), up to 300 new ones
+  Trending and rising repos nobody liked or saved leave the pool after 30 days (jobs/expire.js; --keep N days).
   Inclusion requests (requests/{id}, written when a reader opens a repo found by
   search) are handled first, up to --requests N (default 200).
   Options: --trending N  --rising N   how many of each to save at most (default 250 / 250, 0 with --backfill)
@@ -23,6 +24,7 @@ import { classicPlan, pagesFor, interleave } from './sources.js';
 import { repoScore } from '../src/rank/score.js';
 import { categoriesOf } from '../src/web/categories.js';
 import { difficulty } from '../src/extract/difficulty.js';
+import { expiredIds, KEEP_DAYS } from './expire.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : def; };
@@ -31,6 +33,7 @@ const N_CLASSIC = opt('backfill', 0);
 const N_REQUESTS = opt('requests', 200);
 const N_TRENDING = opt('trending', N_CLASSIC ? 0 : 250);
 const N_RISING = opt('rising', N_CLASSIC ? 0 : 250);
+const KEEP = opt('keep', KEEP_DAYS);
 const EMAIL = process.env.MYMEMORY_EMAIL || '';
 
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -175,7 +178,7 @@ const requests = await store.requests(N_REQUESTS);
 if (requests.length) log(`${requests.length} inclusion requests`);
 for (const id of requests) {
   try {
-    if ((await store.existing([id])).has(id)) { await store.finishRequest(id, 'already handled'); continue; }
+    if ((await store.existing([id], { countExpired: false })).has(id)) { await store.finishRequest(id, 'already handled'); continue; }
     const cut = id.indexOf('__');
     const repo = await gh.fetchRepo(`${id.slice(0, cut)}/${id.slice(cut + 2)}`);
     const c = { repo, source: 'search' };
@@ -221,7 +224,24 @@ for (const c of list) {
   }
 }
 
-// ---------- 4. Fill in missing translations: Chinese for new repos, and any that failed before ----------
+// ---------- 4. Old repos nobody reacted to leave the pool ----------
+// Before translating, so no quota goes on repos about to go.
+const now = Date.now();
+const byRepo = new Map();
+for (const r of await store.reactions()) {
+  if (!byRepo.has(r.repoId)) byRepo.set(r.repoId, []);
+  byRepo.get(r.repoId).push(r);
+}
+let pool = await store.allRepos();
+const gone = expiredIds(pool, byRepo, now, KEEP);
+if (gone.length) {
+  await store.expire(gone);
+  const goneSet = new Set(gone);
+  pool = pool.filter(r => !goneSet.has(r.id));
+  log(`\nExpired ${gone.length} repos older than ${KEEP} days with no likes or saves`);
+}
+
+// ---------- 5. Fill in missing translations: Chinese for new repos, and any that failed before ----------
 let backfilled = 0;
 for (const { id, summary } of await store.untranslated(500)) {
   if (translateOff) break;
@@ -231,16 +251,10 @@ for (const { id, summary } of await store.untranslated(500)) {
 }
 if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
 
-// ---------- 5. Scores and the feed index ----------
+// ---------- 6. Scores and the feed index ----------
 // Every repo's expected score from its likes and saves, and one small entry per
 // repo that the website ranks the home feed from.
-const now = Date.now();
-const byRepo = new Map();
-for (const r of await store.reactions()) {
-  if (!byRepo.has(r.repoId)) byRepo.set(r.repoId, []);
-  byRepo.get(r.repoId).push(r);
-}
-const entries = (await store.allRepos()).map(r => ({
+const entries = pool.map(r => ({
   id: r.id,
   score: repoScore(r, byRepo.get(r.id), now),
   source: r.source || 'trending',

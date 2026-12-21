@@ -5,6 +5,7 @@
 import { createCard } from './card.js';
 import { masonryGrid } from './masonry-grid.js';
 import { getRepo } from './repos.js';
+import { loadIndex } from './feed.js';
 import { onUser, signIn, signOutUser } from './auth.js';
 import { reactedTimes, changeCount } from './reactions.js';
 import { meHref } from './router.js';
@@ -137,8 +138,9 @@ export function createProfile() {
   }
 
   /** Repo cards for these ids, in order; a repo that has left the pool is skipped rather than shown broken. */
-  async function showRepos(ids, n, emptyKey) {
-    const repos = (await Promise.all(ids.map(id => getRepo(id).catch(() => null)))).filter(Boolean);
+  /** @param {{ poolOnly?: boolean }} [opts] poolOnly: skip repos no longer in the pool, without asking GitHub */
+  async function showRepos(ids, n, emptyKey, { poolOnly = false } = {}) {
+    const repos = (await Promise.all(ids.map(id => getRepo(id, { poolOnly }).catch(() => null)))).filter(Boolean);
     if (n !== loadId) return false;
     for (const repo of repos) grid.append(createCard(repo, relayout));
     relayout();
@@ -159,7 +161,7 @@ export function createProfile() {
       // Back from a detail page: the grid stays, but that page is now in the history.
       if (user && tab !== 'history') {
         const n = loadId;
-        historyIds(user).then(ids => {
+        poolHistory(user).then(ids => {
           if (n !== loadId || !counts) return;
           counts = { ...counts, history: ids.length };
           paintHead(user, counts);
@@ -195,7 +197,7 @@ export function createProfile() {
       const [savedAt, likedAt, opened] = await Promise.all([
         reactedTimes(user.uid, 'saves'),
         reactedTimes(user.uid, 'likes'),
-        historyIds(user),
+        poolHistory(user),
       ]);
       const [saves, likes] = [savedAt, likedAt].map(pairs => pairs.map(([id]) => id));
       if (n !== loadId) return;
@@ -204,7 +206,7 @@ export function createProfile() {
 
       const [ids, emptyKey] = tab === 'history' ? [opened, 'historyEmpty']
         : tab === 'likes' ? [likes, 'likesEmpty'] : [saves, 'savedEmpty'];
-      if (await showRepos(ids, n, emptyKey)) shownFor = key;
+      if (await showRepos(ids, n, emptyKey, { poolOnly: tab === 'history' })) shownFor = key;
     } catch (e) {
       console.error(e);
       if (n === loadId) status.replaceChildren(text(t('error')));
@@ -232,6 +234,19 @@ export function createProfile() {
       stop = null;
     },
   };
+}
+
+/**
+ * The History tab's ids, less the repos that have left the pool since they were
+ * opened (jobs/expire.js): they would each cost a GitHub call, and the count
+ * would not match the cards. Without the feed index, every id is kept (the cards
+ * are still read from the pool only).
+ */
+async function poolHistory(user) {
+  const [ids, entries] = await Promise.all([historyIds(user), loadIndex()]);
+  if (!entries) return ids;
+  const pool = new Set(entries.map(e => e.id));
+  return ids.filter(id => pool.has(id));
 }
 
 function text(s) {
