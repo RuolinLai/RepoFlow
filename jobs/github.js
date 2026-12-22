@@ -12,11 +12,20 @@ const headers = {
 export const hasToken = Boolean(TOKEN);
 export let callsMade = 0;
 
-async function api(path) {
+async function api(path, accept) {
   callsMade++;
-  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(20000) });
+  const res = await fetch(`https://api.github.com${path}`, {
+    headers: accept ? { ...headers, Accept: accept } : headers,
+    signal: AbortSignal.timeout(20000),
+  });
   if (res.status === 404) return null;
   if (res.status === 403 || res.status === 429) {
+    // 403 is also "this token may not read that" (a fine-grained token and the stargazer
+    // list): not a rate limit, unless the quota is used up or GitHub says so (secondary limits).
+    const message = res.status === 403 ? (await res.json().catch(() => ({}))).message || '' : '';
+    if (res.status === 403 && res.headers.get('x-ratelimit-remaining') !== '0' && !res.headers.get('retry-after') && !/rate limit/i.test(message)) {
+      throw Object.assign(new Error(`GitHub ${path}: 403 ${message || 'forbidden'}`), { forbidden: true });
+    }
     const reset = Number(res.headers.get('x-ratelimit-reset')) * 1000;
     throw new Error(`GitHub rate limit hit${reset ? `, resets at ${new Date(reset).toLocaleTimeString()}` : ''}`);
   }
@@ -99,4 +108,50 @@ export async function fetchSocialPreview(repo) {
   if (!res.ok) return null;
   const r = (await res.json())?.data?.repository;
   return r?.usesCustomOpenGraphImage ? r.openGraphImageUrl : null;
+}
+
+/**
+ * Today's star count and last push of many repos, 100 per GraphQL call. Needs a token.
+ * Repos that were deleted, renamed or made private are left out.
+ * @param {string[]} fullNames "owner/name"
+ * @returns {Promise<Map<string, { stars: number, pushedAt: string | null }>>} by full name in lower case
+ */
+export async function fetchStarCounts(fullNames) {
+  const out = new Map();
+  if (!TOKEN) return out;
+  for (let i = 0; i < fullNames.length; i += 100) {
+    const part = fullNames.slice(i, i + 100);
+    const vars = {};
+    const fields = part.map((full, k) => {
+      const [o, n] = full.split('/');
+      vars[`o${k}`] = o;
+      vars[`n${k}`] = n;
+      return `r${k}: repository(owner: $o${k}, name: $n${k}) { nameWithOwner stargazerCount pushedAt }`;
+    });
+    const decl = part.map((_, k) => `$o${k}: String!, $n${k}: String!`).join(', ');
+    callsMade++;
+    const res = await fetch('https://api.github.com/graphql', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: `query(${decl}) { ${fields.join(' ')} }`, variables: vars }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`GitHub GraphQL: ${res.status} ${await res.text()}`);
+    const data = (await res.json())?.data || {}; // a missing repo is null here, with an error beside it
+    part.forEach((full, k) => {
+      const r = data[`r${k}`];
+      if (r) out.set(full.toLowerCase(), { stars: r.stargazerCount, pushedAt: r.pushedAt || null });
+    });
+  }
+  return out;
+}
+
+/**
+ * One page of a repo's stargazers, oldest first: when each star was given.
+ * A fine-grained token may not read this list (403, error.forbidden); a classic token with no scopes may.
+ */
+export async function fetchStargazerPage(fullName, page) {
+  const list = await api(`/repos/${fullName.split('/').map(encodeURIComponent).join('/')}/stargazers?per_page=100&page=${page}`,
+    'application/vnd.github.star+json');
+  return (list || []).map(s => s.starred_at);
 }

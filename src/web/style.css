@@ -536,6 +536,27 @@ a.int-legend-row:hover, .int-legend-row.on { background: #f5f4f0; }
 .d-body { display: grid; gap: 44px; padding-top: 40px; }
 .d-body > .facts { margin-top: -40px; } /* the strip sits right under the header */
 .d-h2 { margin: 0 0 16px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+
+/* Star history (src/web/star-chart.js): one line in the accent colour, recessive grid. */
+.stars-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 8px; }
+.stars-head .d-h2 { margin: 0; }
+.stars-sub { margin: 0; font-size: 15px; color: var(--muted); }
+.stars-plot { position: relative; height: 220px; outline: none; touch-action: pan-y; }
+.stars-plot:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 6px; }
+.stars-plot svg { display: block; overflow: visible; }
+.stars-plot .grid { stroke: var(--line); stroke-width: 1; }
+.stars-plot .axis { fill: var(--muted); font-size: 12px; }
+.stars-plot .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.stars-plot .area { fill: var(--accent); opacity: .1; }
+.stars-plot .end, .stars-plot .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.stars-plot .cross { stroke: var(--muted); stroke-width: 1; }
+.stars-tip {
+  position: absolute; pointer-events: none; padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+  background: var(--card); box-shadow: var(--shadow-hover); border: 1px solid var(--line); font-size: 13px;
+}
+.stars-tip strong { display: block; font-size: 15px; }
+.stars-tip span { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .d-similar { margin-top: 64px; padding-top: 36px; border-top: 1px solid var(--line); }
 .d-cols { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 56px; align-items: start; }
 .reader { min-width: 0; }
@@ -671,6 +692,7 @@ a.int-legend-row:hover, .int-legend-row.on { background: #f5f4f0; }
   .hero-inner { padding-bottom: 48px; }
   .toc { display: none !important; }
   .facts { grid-template-columns: minmax(0, 1fr); }
+  .stars-plot { height: 180px; }
   .fact + .fact { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
   .readme .feature-list, .readme .feature-list.short { grid-template-columns: minmax(0, 1fr); }
 }

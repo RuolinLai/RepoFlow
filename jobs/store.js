@@ -96,6 +96,19 @@ async function openFirestore() {
       const snap = await repos.select(...RANK_FIELDS).get();
       return snap.docs.map(d => ({ id: d.id, ...d.data(), addedAt: d.get('fetchedAt')?.toMillis() ?? Date.now() }));
     },
+    /** Every repo's name and star history, for the daily star reading (jobs/stars.js). */
+    async starRows() {
+      const snap = await repos.select('fullName', 'stars', 'starHistory', 'starsBackfilled').get();
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    },
+    /** @param {{ id: string, [field: string]: unknown }[]} rows  each row's fields, written over the repo's */
+    async updateStars(rows) {
+      for (let i = 0; i < rows.length; i += 500) {
+        const batch = db.batch();
+        for (const { id, ...fields } of rows.slice(i, i + 500)) batch.update(repos.doc(id), fields);
+        await batch.commit();
+      }
+    },
     /** Every like and save: users/{uid}/{likes|saves}/{repoId} { createdAt }. */
     async reactions() {
       const out = [];
@@ -141,6 +154,10 @@ async function openDryStore() {
     async allRepos() {
       return Object.entries(pool).map(([id, d]) => ({ id, ...d, addedAt: Date.parse(d.fetchedAt) || Date.now() }));
     },
+    async starRows() {
+      return Object.entries(pool).map(([id, d]) => ({ id, fullName: d.fullName, stars: d.stars, starHistory: d.starHistory, starsBackfilled: d.starsBackfilled }));
+    },
+    async updateStars(rows) { for (const { id, ...fields } of rows) if (pool[id]) Object.assign(pool[id], fields); },
     async reactions() { return []; },
     async requests() { return []; },
     async finishRequest() {},

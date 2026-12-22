@@ -2,6 +2,7 @@
 //   hero      blurred cover behind the site name, cover, title, stars / updated / owner,
 //             buttons (download, GitHub, like, save)
 //   facts     how hard it is to start, where it runs, programming language
+//   stars     the star count over time, once the daily job has two days of it (src/web/star-chart.js)
 //   preview   the README's pictures, laid out by count (src/web/gallery.js)
 //   reader    the README regrouped into sections (src/reader/sections.js), translated,
 //             with the section list on the right
@@ -24,6 +25,7 @@ import { toast } from './toast.js';
 import { markOpened } from './history.js';
 import { requestInclusion } from './requests.js';
 import { t, relativeTime } from './i18n.js';
+import { starChart } from './star-chart.js';
 
 const SPY_OFFSET = 120; // a section counts as "current" once its heading is this close to the top
 
@@ -76,7 +78,8 @@ export function createDetail() {
     const cols = el('div', 'd-cols');
     cols.append(reader, toc);
     const body = el('div', 'wrap d-body');
-    body.append(facts, preview, cols);
+    const stars = starChart(repo.starHistory, signal);
+    body.append(...[facts, stars, preview, cols].filter(Boolean));
     const similar = el('section', 'wrap d-similar');
     similar.hidden = true;
     view.replaceChildren(hero(repo, fromHome, signal), body, similar);

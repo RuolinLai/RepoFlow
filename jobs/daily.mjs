@@ -6,6 +6,8 @@
         npm run daily -- --dry           writes to scripts/out/pool.json instead
         npm run daily -- --backfill 300  only classic projects (jobs/sources.js), up to 300 new ones
   Trending and rising repos nobody liked or saved leave the pool after 30 days (jobs/expire.js; --keep N days).
+  Every repo's star count is read again each day and kept as its star history (jobs/stars.js);
+  the past is filled in for up to --star-backfill N repos a run (default 300), cheapest first.
   Inclusion requests (requests/{id}, written when a reader opens a repo found by
   search) are handled first, up to --requests N (default 200).
   Options: --trending N  --rising N   how many of each to save at most (default 250 / 250, 0 with --backfill)
@@ -25,6 +27,7 @@ import { repoScore } from '../src/rank/score.js';
 import { categoriesOf } from '../src/web/categories.js';
 import { difficulty } from '../src/extract/difficulty.js';
 import { expiredIds, KEEP_DAYS } from './expire.js';
+import { pagesToRead, pointsFromPages, mergeHistory, dayOf } from './stars.js';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : def; };
@@ -34,6 +37,7 @@ const N_REQUESTS = opt('requests', 200);
 const N_TRENDING = opt('trending', N_CLASSIC ? 0 : 250);
 const N_RISING = opt('rising', N_CLASSIC ? 0 : 250);
 const KEEP = opt('keep', KEEP_DAYS);
+const N_STAR_BACKFILL = opt('star-backfill', 300);
 const EMAIL = process.env.MYMEMORY_EMAIL || '';
 
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
@@ -241,7 +245,59 @@ if (gone.length) {
   log(`\nExpired ${gone.length} repos older than ${KEEP} days with no likes or saves`);
 }
 
-// ---------- 5. Fill in missing translations: Chinese for new repos, and any that failed before ----------
+// ---------- 5. Star counts and star history ----------
+// Today's count for every repo, and, for some that have none yet, the past from
+// their stargazer list. Needs a token (GraphQL); without one the counts stay as saved.
+if (gh.hasToken) {
+  const rows = await store.starRows();
+  let counts = new Map();
+  try {
+    counts = await gh.fetchStarCounts(rows.filter(r => r.fullName).map(r => r.fullName));
+  } catch (e) { log(`\n  ! star counts not read: ${e.message}`); }
+  const countOf = r => r.fullName && counts.get(r.fullName.toLowerCase());
+
+  // The past: repos never filled in, fewest stars first (one page covers 100 stars),
+  // four at a time. A rate limit ends it for today; the rest go next time.
+  const past = new Map();
+  const todo = rows.filter(r => !r.starsBackfilled && countOf(r))
+    .sort((a, b) => countOf(a).stars - countOf(b).stars)
+    .slice(0, N_STAR_BACKFILL);
+  let stopped = false; // a rate limit, or a token that may not read stargazer lists
+  for (let i = 0; i < todo.length && !stopped; i += 4) {
+    await Promise.all(todo.slice(i, i + 4).map(async r => {
+      try {
+        const pages = [];
+        for (const page of pagesToRead(countOf(r).stars)) {
+          if (stopped) return;
+          pages.push({ page, starredAt: await gh.fetchStargazerPage(r.fullName, page) });
+        }
+        past.set(r.id, pointsFromPages(pages));
+      } catch (e) {
+        if (e.forbidden || /rate limit/.test(e.message)) {
+          if (!stopped) log(`\n  ! star history not filled in: ${e.forbidden ? 'this GitHub token may not read stargazer lists (a classic token with no scopes may)' : e.message}`);
+          stopped = true;
+        } else log(`  ! star history of ${r.fullName}: ${e.message}`);
+      }
+    }));
+  }
+
+  const today = dayOf(now);
+  const updates = [];
+  for (const r of rows) {
+    const c = countOf(r);
+    if (!c) continue;
+    const fields = { stars: c.stars, starHistory: mergeHistory(past.get(r.id), r.starHistory, [{ t: today, n: c.stars }]) };
+    if (c.pushedAt) fields.updatedAt = c.pushedAt;
+    if (past.has(r.id)) fields.starsBackfilled = true;
+    updates.push({ id: r.id, ...fields });
+  }
+  await store.updateStars(updates);
+  const fresh = new Map(updates.map(u => [u.id, u.stars]));
+  for (const r of pool) if (fresh.has(r.id)) r.stars = fresh.get(r.id); // the scores below use today's counts
+  log(`\nStars: ${updates.length} of ${rows.length} repos read, past filled in for ${past.size}${stopped ? ' (stopped early)' : ''}`);
+}
+
+// ---------- 6. Fill in missing translations: Chinese for new repos, and any that failed before ----------
 let backfilled = 0;
 for (const { id, summary } of await store.untranslated(500)) {
   if (translateOff) break;
@@ -251,7 +307,7 @@ for (const { id, summary } of await store.untranslated(500)) {
 }
 if (backfilled) log(`\nBackfilled ${backfilled} missing translations`);
 
-// ---------- 6. Scores and the feed index ----------
+// ---------- 7. Scores and the feed index ----------
 // Every repo's expected score from its likes and saves, and one small entry per
 // repo that the website ranks the home feed from.
 const entries = pool.map(r => ({
