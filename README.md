@@ -22,7 +22,8 @@ and opens each one as a clean, readable page instead of a raw README. It is in E
 - **Readable project pages.** The README is cleaned up for people who are not developers:
   badges and noise removed, the features shown as a list, installation shown as steps,
   developer docs folded away at the end, plus how hard the project is to start using
-  (download / read / command / code) and a list of similar projects.
+  (download / read / command / code), a chart of how its stars grew, and a list of
+  similar projects.
 - **Search any public repo.** Results already in the pool come first; opening one
   that isn't asks the daily job to add it.
 - **Bilingual.** The interface switches between 中 / EN; summaries are translated
@@ -58,8 +59,8 @@ and opens each one as a clean, readable page instead of a raw README. It is in E
 ┌────────────┐   ┌───────────────────────────┐   ┌───────────┐   ┌──────────────────────┐
 │ GitHub API │ → │ jobs/daily.mjs            │ → │ Firestore │ → │ Vite single-page app │
 │ trending,  │   │ filter → extract → trans- │   │ repos/    │   │ ranks the feed index │
-│ rising,    │   │ late → score → expire →   │   │ feed/     │   │ for this reader,     │
-│ classic,   │   │ write the feed index      │   │ users/    │   │ loads cards a page   │
+│ rising,    │   │ late → expire → stars →   │   │ feed/     │   │ for this reader,     │
+│ classic,   │   │ score → feed index        │   │ users/    │   │ loads cards a page   │
 │ requests   │   └───────────────────────────┘   └───────────┘   │ at a time            │
 └────────────┘                                                    └──────────────────────┘
 ```
@@ -83,7 +84,13 @@ and opens each one as a clean, readable page instead of a raw README. It is in E
 4. **Translate.** Summaries into English and Chinese with MyMemory (`src/translate/mymemory.js`).
 5. **Expire** (`jobs/expire.js`). Trending and rising repos that nobody liked or saved
    leave the pool after 30 days, so the feed index stays small.
-6. **Score and index.** Every repo gets an expected score (`src/rank/score.js`):
+6. **Stars** (`jobs/stars.js`). Every repo's star count and last push are read again
+   (one GraphQL call per 100 repos) and today's count is added to its star history,
+   which the project page draws as a line once there are two days of it. The past can
+   be filled in from GitHub's stargazer list (which says when each star was given) for up
+   to 300 repos a run, but GitHub only lets a classic token read that list; with a
+   fine-grained token this part is skipped and the history starts on the first run.
+7. **Score and index.** Every repo gets an expected score (`src/rank/score.js`):
 
    ```
    score = Σ reactions  weight(kind) × ½^(days since the reaction / 30)
